@@ -4,6 +4,7 @@ import { Host as SwiftHost, Button as SwiftButton } from '@expo/ui/swift-ui';
 import {
   Host as ComposeHost,
   Button as ComposeButton,
+  Text as ComposeText,
 } from '@expo/ui/jetpack-compose';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -26,7 +27,7 @@ export function NativeButton({ title, onPress, disabled }: NativeButtonProps) {
     return (
       <ComposeHost matchContents>
         <ComposeButton onClick={onPress} enabled={!disabled}>
-          {title}
+          <ComposeText>{title}</ComposeText>
         </ComposeButton>
       </ComposeHost>
     );

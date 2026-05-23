@@ -47,7 +47,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: displayName,
     slug: 'mobile',
     scheme: 'smartxalgohrms',
-    version: '0.8.0',
+    version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',

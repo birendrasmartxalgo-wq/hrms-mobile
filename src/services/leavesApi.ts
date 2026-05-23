@@ -9,18 +9,31 @@ export async function fetchMyLeaves(): Promise<Leave[]> {
   return (data as { data: Leave[] }).data ?? [];
 }
 
-type BalanceResponse = Record<string, number> & {
-  balance?: Record<string, number> | number;
-};
+export interface LeaveBalanceResponse {
+  balance: number;
+  totalTaken: number;
+  totalAccrued: number;
+  byType: Record<string, number>;
+  year: number;
+}
 
 export async function fetchMyBalance(): Promise<Record<string, number> | null> {
-  const { data, error } = await api.get<BalanceResponse>('/leaves/balance');
+  const { data, error } = await api.get<LeaveBalanceResponse>('/leaves/balance');
   if (error || !data) return null;
-  const payload = data as BalanceResponse;
-  if (typeof payload.balance === 'object' && payload.balance !== null && !Array.isArray(payload.balance)) {
-    return payload.balance;
+  const payload = data as LeaveBalanceResponse;
+  if (payload.byType && typeof payload.byType === 'object') {
+    return payload.byType;
   }
-  return payload;
+  if (typeof payload.balance === 'object' && payload.balance !== null && !Array.isArray(payload.balance)) {
+    return payload.balance as unknown as Record<string, number>;
+  }
+  return null;
+}
+
+export async function fetchLeaveBalance(): Promise<LeaveBalanceResponse | null> {
+  const { data, error } = await api.get<LeaveBalanceResponse>('/leaves/balance');
+  if (error || !data) return null;
+  return data as LeaveBalanceResponse;
 }
 
 export async function applyLeave(payload: ApplyLeavePayload): Promise<{ ok: boolean; status: number; body: any }> {
