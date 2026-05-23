@@ -66,9 +66,9 @@ export function useMyDocumentsQuery(employeeId: string | undefined) {
       if (!employeeId) throw new Error('Missing employee id');
       const { data, error } = await api.get(`/employees/${employeeId}/documents`);
       if (error) {
-        throw new Error((error.value as any)?.message ?? 'Failed to load documents');
+        throw new Error(error.value?.message ?? 'Failed to load documents');
       }
-      const payload = data as any;
+      const payload = data as { documents?: any[]; checklist?: any[] };
       const documents: EmployeeDocument[] = (payload?.documents ?? []).map(mapDoc);
       const checklist: DocumentChecklistItem[] = (payload?.checklist ?? []).map((c: any) => ({
         type: c?.type ?? '',

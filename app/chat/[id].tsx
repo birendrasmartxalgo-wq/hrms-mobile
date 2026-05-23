@@ -16,7 +16,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Icon } from '../../src/components/core/Icon';
-import { useAuthStore } from '../../src/store/useAuthStore';
+import { useAuthStore, getEmployeeId } from '../../src/store/useAuthStore';
 import {
   deleteChatMessage,
   editChatMessage,
@@ -102,8 +102,7 @@ export default function ChatThreadScreen() {
   const title = (params.title as string) || 'Chat';
 
   const user = useAuthStore((s) => s.user);
-  const myEmpId =
-    typeof user?.employee === 'object' ? user?.employee?._id : (user?.employee as any);
+  const myEmpId = getEmployeeId(user);
   const myEmpIdStr = myEmpId ? String(myEmpId) : '';
   const { theme } = useUnistyles();
 

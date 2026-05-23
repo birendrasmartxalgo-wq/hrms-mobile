@@ -41,7 +41,7 @@ export function useHolidaysQuery({ year, month }: { year?: number; month?: numbe
         },
       });
       if (error) {
-        throw new Error((error.value as any)?.message ?? 'Failed to load holidays');
+        throw new Error(error.value?.message ?? 'Failed to load holidays');
       }
       return (data ?? []) as unknown as Holiday[];
     },

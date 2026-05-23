@@ -11,10 +11,16 @@ export interface AppNotification {
 }
 
 export async function fetchNotifications(): Promise<AppNotification[]> {
-  const { data, error } = await api.get<{ data: AppNotification[] }>('/notifications/');
+  const { data, error } = await api.get<{ data: RawNotification[] }>('/notifications/');
   if (error || !data) return [];
-  return ((data as any).data ?? []) as AppNotification[];
+  const items: RawNotification[] = (data as { data: RawNotification[] }).data ?? [];
+  return items.map((n) => ({
+    ...n,
+    message: n.message ?? n.body ?? '',
+  }));
 }
+
+type RawNotification = AppNotification & { body?: string };
 
 export async function markRead(id: string): Promise<void> {
   await api.patch(`/notifications/${id}/read`);

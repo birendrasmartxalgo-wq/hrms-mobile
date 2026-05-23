@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { env } from '../config/env';
+import { logRequest, logResponse, nextId } from './logger';
 
 const API_BASE = env.API_BASE;
 
@@ -61,14 +62,20 @@ async function request<T>(
     }
   }
 
+  const reqId = nextId();
+  const url = buildUrl(path, opts.query);
+  logRequest(reqId, method, url, body);
+  const t0 = Date.now();
+
   let res: Response;
   try {
-    res = await fetch(buildUrl(path, opts.query), {
+    res = await fetch(url, {
       method,
       headers,
       body: payload,
     });
   } catch (e: any) {
+    logResponse(reqId, method, url, 0, e?.message, Date.now() - t0);
     return {
       data: null,
       error: { value: { message: e?.message ?? 'Network error' }, status: 0 },
@@ -84,6 +91,8 @@ async function request<T>(
       parsed = text;
     }
   }
+
+  logResponse(reqId, method, url, res.status, parsed, Date.now() - t0);
 
   if (!res.ok) {
     const value =

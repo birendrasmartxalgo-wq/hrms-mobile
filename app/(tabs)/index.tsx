@@ -6,7 +6,7 @@ import { NativeButton } from '../../src/components/core/NativeButton';
 import { GlassContainer } from '../../src/components/core/GlassContainer';
 import { Icon, type IconName } from '../../src/components/core/Icon';
 import { SectionHeader } from '../../src/components/ui';
-import { useAuthStore } from '../../src/store/useAuthStore';
+import { useAuthStore, getEmployee } from '../../src/store/useAuthStore';
 import { unreadCount } from '../../src/services/notificationsApi';
 
 function BellIcon({ count }: { count: number }) {
@@ -70,8 +70,9 @@ export default function DashboardScreen() {
     router.replace('/login');
   };
 
-  const employee = (user?.employee as any) ?? {};
-  const department = employee?.department?.name || employee?.department || '—';
+  const employee = getEmployee(user);
+  const dept = employee?.department;
+  const department = (typeof dept === 'object' ? dept?.name : dept) || '—';
   const empId = employee?.empId || '—';
   const isAdminOrHr = user?.role === 'admin' || user?.role === 'hr';
 

@@ -17,5 +17,5 @@ export async function fetchAnnouncements(limit = 50): Promise<Announcement[]> {
     query: { limit },
   });
   if (error || !data) return [];
-  return ((data as any).data ?? []) as Announcement[];
+  return (data as { data: Announcement[] }).data ?? [];
 }

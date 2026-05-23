@@ -6,13 +6,21 @@ import type { Leave, ApplyLeavePayload } from '../types/leaves';
 export async function fetchMyLeaves(): Promise<Leave[]> {
   const { data, error } = await api.get<{ data: Leave[] }>('/leaves/my');
   if (error || !data) return [];
-  return ((data as any).data ?? []) as Leave[];
+  return (data as { data: Leave[] }).data ?? [];
 }
 
+type BalanceResponse = Record<string, number> & {
+  balance?: Record<string, number> | number;
+};
+
 export async function fetchMyBalance(): Promise<Record<string, number> | null> {
-  const { data, error } = await api.get<Record<string, number>>('/leaves/balance');
-  if (error) return null;
-  return data;
+  const { data, error } = await api.get<BalanceResponse>('/leaves/balance');
+  if (error || !data) return null;
+  const payload = data as BalanceResponse;
+  if (typeof payload.balance === 'object' && payload.balance !== null && !Array.isArray(payload.balance)) {
+    return payload.balance;
+  }
+  return payload;
 }
 
 export async function applyLeave(payload: ApplyLeavePayload): Promise<{ ok: boolean; status: number; body: any }> {

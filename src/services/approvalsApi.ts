@@ -167,7 +167,7 @@ async function approve({ item }: DecisionInput): Promise<{ ok: boolean; message?
     result = await api.patch(`/attendance/repunch-requests/${realId}/approve`);
   }
   if (!result.error) return { ok: true };
-  return { ok: false, message: (result.error.value as any)?.message ?? `HTTP ${result.error.status}` };
+  return { ok: false, message: result.error.value?.message ?? `HTTP ${result.error.status}` };
 }
 
 async function reject({ item, reason }: DecisionInput): Promise<{ ok: boolean; message?: string }> {
@@ -182,7 +182,7 @@ async function reject({ item, reason }: DecisionInput): Promise<{ ok: boolean; m
     result = await api.patch(`/attendance/repunch-requests/${realId}/reject`, body);
   }
   if (!result.error) return { ok: true };
-  return { ok: false, message: (result.error.value as any)?.message ?? `HTTP ${result.error.status}` };
+  return { ok: false, message: result.error.value?.message ?? `HTTP ${result.error.status}` };
 }
 
 export function useApproveMutation() {

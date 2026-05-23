@@ -18,7 +18,7 @@ import { NativeButton } from '../src/components/core/NativeButton';
 import { Icon } from '../src/components/core/Icon';
 import { ChipGroup, Chip, EmptyState } from '../src/components/ui';
 import type { AppTheme } from '../src/theme/tokens';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { useAuthStore, getEmployeeId } from '../src/store/useAuthStore';
 import {
   createTask,
   fetchMyTasks,
@@ -66,7 +66,7 @@ const STATUS_FLOW: Record<TaskStatus, TaskStatus | null> = {
 
 export default function TasksScreen() {
   const user = useAuthStore((s) => s.user);
-  const employeeId = (user?.employee as any)?._id || user?.employee;
+  const employeeId = getEmployeeId(user);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<TaskStatus | 'all'>('all');

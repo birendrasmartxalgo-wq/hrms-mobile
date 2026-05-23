@@ -21,7 +21,7 @@ import {
   readTodaySnapshot,
   writeTodaySnapshot,
 } from '../../src/services/attendanceCache';
-import { useAuthStore } from '../../src/store/useAuthStore';
+import { useAuthStore, getEmployeeId } from '../../src/store/useAuthStore';
 
 async function fetchToday(): Promise<any | null> {
   const { data, error } = await api.get('/attendance/today');
@@ -60,7 +60,7 @@ export default function AttendanceScreen() {
   const { theme } = useUnistyles();
 
   const user = useAuthStore((s) => s.user);
-  const employeeId = ((user?.employee as any)?._id || user?.employee) as string | undefined;
+  const employeeId = getEmployeeId(user);
   const empIdStr = employeeId ? String(employeeId) : undefined;
 
   const refreshState = useCallback(async () => {

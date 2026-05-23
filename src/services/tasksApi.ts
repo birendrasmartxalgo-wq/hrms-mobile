@@ -3,12 +3,14 @@ import { api } from '../api/client';
 export type { TaskStatus, TaskPriority, Task, CreateTaskPayload } from '../types/tasks';
 import type { TaskStatus, Task, CreateTaskPayload } from '../types/tasks';
 
+type TaskListResponse = { tasks: Task[]; total: number; page: number; pages: number };
+
 export async function fetchMyTasks(employeeId?: string, status?: TaskStatus): Promise<Task[]> {
-  const { data, error } = await api.get<{ tasks: Task[] }>('/tasks', {
+  const { data, error } = await api.get<TaskListResponse>('/tasks/list', {
     query: { assignee: employeeId, status, limit: 100 },
   });
   if (error || !data) return [];
-  return ((data as any).tasks ?? []) as Task[];
+  return (data as TaskListResponse).tasks ?? [];
 }
 
 export async function updateTaskStatus(id: string, status: TaskStatus): Promise<{ ok: boolean }> {

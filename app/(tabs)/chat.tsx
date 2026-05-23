@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Avatar } from '../../src/components/core/Avatar';
-import { useAuthStore } from '../../src/store/useAuthStore';
+import { useAuthStore, getEmployeeId } from '../../src/store/useAuthStore';
 import { fetchConversations, type Conversation } from '../../src/services/chatApi';
 
 function conversationTitle(c: Conversation, myEmpId: string | undefined): string {
@@ -33,8 +33,7 @@ function timeShort(iso?: string): string {
 
 export default function ChatScreen() {
   const user = useAuthStore((s) => s.user);
-  const myEmpId =
-    typeof user?.employee === 'object' ? user?.employee?._id : (user?.employee as any);
+  const myEmpId = getEmployeeId(user);
   const { theme } = useUnistyles();
   const [items, setItems] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);

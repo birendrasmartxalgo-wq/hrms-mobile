@@ -23,7 +23,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { api } from '../src/api/client';
 import { Icon } from '../src/components/core/Icon';
 import { Banner, ChipGroup, Chip, EmptyState, ListCard } from '../src/components/ui';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { useAuthStore, getEmployeeId } from '../src/store/useAuthStore';
 import {
   useMyDocumentsQuery,
   type EmployeeDocument,
@@ -134,7 +134,7 @@ function fmtDate(iso?: string): string {
 
 export default function DocumentsScreen() {
   const user = useAuthStore((s) => s.user);
-  const employeeId = ((user?.employee as any)?._id || user?.employee) as string | undefined;
+  const employeeId = getEmployeeId(user);
   const empIdStr = employeeId ? String(employeeId) : undefined;
   const [tab, setTab] = useState<TabId>('all');
   const { theme } = useUnistyles();

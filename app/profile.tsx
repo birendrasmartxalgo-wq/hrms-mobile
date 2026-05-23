@@ -15,7 +15,7 @@ import { NativeButton } from '../src/components/core/NativeButton';
 import { GlassContainer } from '../src/components/core/GlassContainer';
 import { Icon } from '../src/components/core/Icon';
 import { DataRow, ListCard } from '../src/components/ui';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { useAuthStore, getEmployee } from '../src/store/useAuthStore';
 import { uploadAvatar } from '../src/services/profileApi';
 import { api } from '../src/api/client';
 
@@ -30,8 +30,9 @@ export default function ProfileScreen() {
     router.replace('/login');
   };
 
-  const emp = (user?.employee as any) || {};
-  const dept = emp.department?.name || emp.department || '—';
+  const emp = getEmployee(user);
+  const rawDept = emp.department;
+  const dept = (typeof rawDept === 'object' ? rawDept?.name : rawDept) || '—';
   const avatarUrl = emp.avatar || emp.avatarUrl;
 
   const pickAvatar = async () => {

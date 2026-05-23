@@ -24,7 +24,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Avatar } from '../../src/components/core/Avatar';
 import { Icon, type IconName } from '../../src/components/core/Icon';
 import { fetchConversations, type Conversation } from '../../src/services/chatApi';
-import { useAuthStore } from '../../src/store/useAuthStore';
+import { useAuthStore, getEmployeeId } from '../../src/store/useAuthStore';
 
 function useConversationQuery(id: string | undefined) {
   return useQuery({
@@ -51,8 +51,7 @@ export default function GroupInfoScreen() {
   const id = params.id as string | undefined;
   const { data: conversation, isLoading } = useConversationQuery(id);
   const user = useAuthStore((s) => s.user);
-  const myEmpId =
-    typeof user?.employee === 'object' ? user?.employee?._id : (user?.employee as any);
+  const myEmpId = getEmployeeId(user);
   const { theme } = useUnistyles();
 
   const title = conversation?.name ?? 'Group';

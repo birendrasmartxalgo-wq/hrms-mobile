@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { NativeButton } from '../src/components/core/NativeButton';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { useAuthStore, getEmployee } from '../src/store/useAuthStore';
 import { updateProfile, type UpdateProfilePayload } from '../src/services/profileApi';
 import { api } from '../src/api/client';
 
@@ -43,7 +43,7 @@ function Field({ label, value, onChange, placeholder, multiline, keyboardType }:
 
 export default function ProfileEditScreen() {
   const user = useAuthStore((s) => s.user);
-  const emp = (user?.employee as any) || {};
+  const emp = getEmployee(user);
   const { theme } = useUnistyles();
 
   const [name, setName] = useState<string>(user?.name || '');

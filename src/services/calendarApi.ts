@@ -61,7 +61,7 @@ export function useMonthlyAttendanceQuery({ year, month }: { year: number; month
         query: { month, year },
       });
       if (error) {
-        throw new Error((error.value as any)?.message ?? 'Failed to load monthly attendance');
+        throw new Error(error.value?.message ?? 'Failed to load monthly attendance');
       }
       // Eden's inferred type uses ObjectId/Date; the wire format serializes
       // them to strings. Cast once at the boundary.

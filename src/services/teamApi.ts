@@ -1,12 +1,7 @@
-/**
- * Team / employee directory hooks.
- *
- * Endpoints (apps/api/src/modules/employees/controller.ts):
- *   GET /api/v1/employees?search=&department=&status=&page=&limit=
- *     → { items, total, page, limit }  (shape varies — using any-typed access)
- */
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
+
+export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'unknown';
 
 export type TeamMember = {
   _id: string;
@@ -17,8 +12,7 @@ export type TeamMember = {
   phone?: string;
   email?: string;
   avatar?: string;
-  // Derived status — server may or may not provide today's attendance status.
-  attendanceStatus?: 'present' | 'absent' | 'leave' | 'unknown';
+  attendanceStatus: AttendanceStatus;
 };
 
 export type TeamQueryParams = {
@@ -41,9 +35,11 @@ export function useTeamQuery(params: TeamQueryParams = {}) {
         },
       });
       if (error) {
-        throw new Error((error.value as any)?.message ?? 'Failed to load team');
+        throw new Error(error.value?.message ?? 'Failed to load team');
       }
-      const items: any[] = (data as any)?.employees ?? [];
+      type EmployeesResponse = { employees: any[]; total: number };
+      const payload = data as unknown as EmployeesResponse;
+      const items = payload?.employees ?? [];
       return items.map(
         (e): TeamMember => ({
           _id: String(e._id),
@@ -52,7 +48,7 @@ export function useTeamQuery(params: TeamQueryParams = {}) {
           designation: e.designation,
           department: e.department,
           phone: e.phone,
-          email: e.email,
+          email: e.email ?? e.user?.email,
           avatar: e.avatar ?? e.avatarUrl,
           attendanceStatus: e.attendanceStatus ?? 'unknown',
         }),

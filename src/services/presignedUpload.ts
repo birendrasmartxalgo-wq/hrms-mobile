@@ -69,7 +69,7 @@ export async function registerDocumentByKey(params: {
       docType: params.docType,
     },
   );
-  if (error) return { ok: false, message: (error.value as any)?.message ?? `HTTP ${error.status}` };
+  if (error) return { ok: false, message: error.value?.message ?? `HTTP ${error.status}` };
   return { ok: true };
 }
 
