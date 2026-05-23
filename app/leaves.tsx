@@ -9,24 +9,25 @@ import {
   TextInput,
   Switch,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { NativeButton } from '../src/components/core/NativeButton';
-import { GlassContainer } from '../src/components/core/GlassContainer';
-import { ModalSheet, ChipGroup, Chip, ActionFooter, EmptyState } from '../src/components/ui';
+import { Icon } from '../src/components/core/Icon';
+import { ModalSheet, ChipGroup, Chip, ActionFooter, EmptyState, SectionHeader } from '../src/components/ui';
 import { statusColor } from '../src/theme/helpers';
 import {
   applyLeave,
   cancelLeave,
-  fetchMyBalance,
+  fetchLeaveBalance,
   fetchMyLeaves,
   uploadLeaveAttachment,
   withdrawLeave,
   type ApplyLeavePayload,
   type Leave,
+  type LeaveBalanceResponse,
   type LeaveType,
 } from '../src/services/leavesApi';
 
@@ -35,40 +36,60 @@ const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   CL: 'Casual',
   SL: 'Sick',
   EL: 'Earned',
-  CO: 'Comp-Off',
+  CO: 'Comp Off',
   LOP: 'Loss of Pay',
   ML: 'Maternity',
   PL: 'Paternity',
   BL: 'Bereavement',
 };
 
+const TYPE_COLORS: Record<string, string> = {
+  CL: '#5B5BF5',
+  SL: '#EF4444',
+  EL: '#16A34A',
+  CO: '#B45309',
+  LOP: '#64748B',
+  ML: '#EC4899',
+  PL: '#7C3AED',
+  BL: '#0EA5E9',
+};
+
+type Filter = 'mine' | 'pending' | 'all';
+
+function fmtDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export default function LeavesScreen() {
   const [leaves, setLeaves] = useState<Leave[]>([]);
-  const [balance, setBalance] = useState<Record<string, number> | null>(null);
+  const [balanceData, setBalanceData] = useState<LeaveBalanceResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<Filter>('mine');
   const [showApply, setShowApply] = useState(false);
   const { theme } = useUnistyles();
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [list, bal] = await Promise.all([fetchMyLeaves(), fetchMyBalance()]);
+      const [list, bal] = await Promise.all([fetchMyLeaves(), fetchLeaveBalance()]);
       setLeaves(list);
-      setBalance(bal);
+      setBalanceData(bal);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
+  const filtered = useMemo(() => {
+    if (filter === 'pending') return leaves.filter((l) => l.status === 'pending');
+    return leaves;
+  }, [leaves, filter]);
 
   const handleAttach = async (leave: Leave) => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -117,73 +138,173 @@ export default function LeavesScreen() {
     );
   };
 
+  const balance = balanceData?.balance ?? 0;
+  const totalAccrued = balanceData?.totalAccrued ?? 0;
+  const totalTaken = balanceData?.totalTaken ?? 0;
+  const remaining = Math.max(0, totalAccrued - totalTaken);
+  const byType = balanceData?.byType ?? {};
+  const year = balanceData?.year ?? new Date().getFullYear();
+
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {balance && (
-          <GlassContainer style={styles.card}>
-            <Text style={styles.sectionTitle}>Balance</Text>
-            <View style={styles.balanceRow}>
-              {Object.entries(balance)
-                .filter(
-                  ([k, v]) => typeof v === 'number' && LEAVE_TYPES.includes(k as LeaveType),
-                )
-                .map(([k, v]) => (
-                  <View key={k} style={styles.balancePill}>
-                    <Text style={styles.balanceType}>{k}</Text>
-                    <Text style={styles.balanceValue}>{String(v)}</Text>
-                  </View>
-                ))}
-            </View>
-          </GlassContainer>
-        )}
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* ── Filter Chips ── */}
+        <View style={styles.chipsRow}>
+          {([['mine', 'My leaves'], ['pending', 'Pending'], ['all', 'All']] as const).map(
+            ([key, label]) => (
+              <Pressable
+                key={key}
+                onPress={() => setFilter(key)}
+                style={[styles.filterChip, filter === key && styles.filterChipActive]}
+              >
+                <Text style={[styles.filterChipText, filter === key && styles.filterChipTextActive]}>
+                  {label}
+                </Text>
+              </Pressable>
+            ),
+          )}
+        </View>
 
-        <Text style={styles.sectionHeader}>My Leaves</Text>
+        {/* ── Balance Hero ── */}
+        <LinearGradient
+          colors={['#5B5BF5', '#7C3AED']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroCard}
+        >
+          <Text style={styles.heroTitle}>LEAVE BALANCE — {year}</Text>
+          <View style={styles.heroBalanceRow}>
+            <Text style={styles.heroBalance}>{balance}</Text>
+            <Text style={styles.heroBalanceSuffix}> days available</Text>
+          </View>
+          <Text style={styles.heroSub}>Carry-forward capped at 1.5/month</Text>
+          <View style={styles.heroBar}>
+            <View
+              style={[
+                styles.heroBarFill,
+                { width: `${totalAccrued > 0 ? (remaining / totalAccrued) * 100 : 0}%` },
+              ]}
+            />
+          </View>
+          <View style={styles.heroStats}>
+            <View>
+              <Text style={styles.heroStatLabel}>Accrued</Text>
+              <Text style={styles.heroStatValue}>{totalAccrued}</Text>
+            </View>
+            <View>
+              <Text style={styles.heroStatLabel}>Taken</Text>
+              <Text style={styles.heroStatValue}>{totalTaken}</Text>
+            </View>
+            <View>
+              <Text style={styles.heroStatLabel}>Remaining</Text>
+              <Text style={styles.heroStatValue}>{remaining}</Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        {/* ── By Type Grid ── */}
+        <SectionHeader paddingHorizontal={false}>By Type</SectionHeader>
+        <View style={styles.typeGrid}>
+          {Object.entries(byType)
+            .filter(([k]) => LEAVE_TYPES.includes(k as LeaveType))
+            .map(([code, taken]) => {
+              const total = totalAccrued > 0 ? Math.max(taken as number, 1) : 0;
+              const color = TYPE_COLORS[code] || theme.colors.primary;
+              return (
+                <View key={code} style={styles.typeCard}>
+                  <View style={styles.typeCardHeader}>
+                    <Text style={styles.typeLabel}>
+                      {LEAVE_TYPE_LABEL[code as LeaveType] || code}
+                    </Text>
+                    <View style={[styles.typeBadge, { backgroundColor: color + '18' }]}>
+                      <Text style={[styles.typeBadgeText, { color }]}>
+                        {balance} / {totalAccrued}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.typeBar}>
+                    <View
+                      style={[
+                        styles.typeBarFill,
+                        {
+                          backgroundColor: color,
+                          width: `${totalAccrued > 0 ? Math.min(100, (balance / totalAccrued) * 100) : 0}%`,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+        </View>
+
+        {/* ── Leave Requests ── */}
+        <SectionHeader paddingHorizontal={false}>My Leave Requests</SectionHeader>
 
         {loading ? (
-          <ActivityIndicator color={theme.colors.primary} />
-        ) : leaves.length === 0 ? (
-          <EmptyState title="No leaves yet." />
+          <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 20 }} />
+        ) : filtered.length === 0 ? (
+          <EmptyState title="No leave requests found." />
         ) : (
-          leaves.map((lv) => (
-            <GlassContainer key={lv._id} style={styles.card}>
-              <View style={styles.leaveRow}>
-                <Text style={styles.leaveType}>
-                  {LEAVE_TYPE_LABEL[lv.leaveType] || lv.leaveType}
-                  {lv.halfDay ? ` (½ ${lv.halfDayPeriod})` : ''}
-                </Text>
-                <Text style={[styles.leaveStatus, { color: statusColor(lv.status, theme).fg }]}>
-                  {lv.status.toUpperCase()}
-                </Text>
-              </View>
-              <Text style={styles.leaveDate}>
-                {lv.startDate.slice(0, 10)} → {lv.endDate.slice(0, 10)}
-              </Text>
-              <Text style={styles.leaveReason} numberOfLines={3}>
-                {lv.reason}
-              </Text>
-              <View style={styles.actionRow}>
-                {(lv.status === 'pending' || lv.status === 'approved') && (
-                  <Pressable onPress={() => handleCancel(lv)} style={styles.actionLink}>
-                    <Text style={styles.cancelLinkText}>
-                      {lv.status === 'pending' ? 'Cancel request' : 'Withdraw'}
+          filtered.map((lv) => {
+            const sc = statusColor(lv.status, theme);
+            const days = lv.daysRequested ?? 1;
+            return (
+              <View key={lv._id} style={styles.requestCard}>
+                <View style={styles.requestHeader}>
+                  <View style={styles.requestIconWrap}>
+                    <Icon name="coffee" size={20} color={theme.colors.primary} />
+                  </View>
+                  <View style={styles.requestMeta}>
+                    <Text style={styles.requestType}>
+                      {LEAVE_TYPE_LABEL[lv.leaveType] || lv.leaveType} Leave
                     </Text>
-                  </Pressable>
-                )}
-                {lv.status !== 'cancelled' && lv.status !== 'rejected' && (
-                  <Pressable onPress={() => handleAttach(lv)} style={styles.actionLink}>
-                    <Text style={styles.attachLinkText}>Attach document</Text>
-                  </Pressable>
-                )}
+                    <Text style={styles.requestDates}>
+                      {fmtDate(lv.startDate)}
+                      {lv.startDate !== lv.endDate ? ` – ${fmtDate(lv.endDate)}` : ''}
+                      {' · '}
+                      {lv.halfDay ? '½ day' : `${days} day${days === 1 ? '' : 's'}`}
+                    </Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
+                    <Text style={[styles.statusBadgeText, { color: sc.fg }]}>
+                      {lv.status}
+                    </Text>
+                  </View>
+                </View>
+                {lv.reason ? (
+                  <Text style={styles.requestReason} numberOfLines={2}>
+                    Reason: <Text style={{ fontWeight: '600' }}>{lv.reason}</Text>
+                  </Text>
+                ) : null}
+                <View style={styles.requestActions}>
+                  {(lv.status === 'pending' || lv.status === 'approved') && (
+                    <Pressable onPress={() => handleCancel(lv)}>
+                      <Text style={styles.cancelText}>
+                        {lv.status === 'pending' ? 'Cancel' : 'Withdraw'}
+                      </Text>
+                    </Pressable>
+                  )}
+                  {lv.status !== 'cancelled' && lv.status !== 'rejected' && (
+                    <Pressable onPress={() => handleAttach(lv)}>
+                      <Text style={styles.attachText}>Attach</Text>
+                    </Pressable>
+                  )}
+                </View>
               </View>
-            </GlassContainer>
-          ))
+            );
+          })
         )}
       </ScrollView>
 
-      <View style={styles.fab}>
-        <NativeButton title="Apply for Leave" onPress={() => setShowApply(true)} />
-      </View>
+      {/* ── FAB ── */}
+      <Pressable
+        onPress={() => setShowApply(true)}
+        style={({ pressed }) => [styles.fab, pressed && { opacity: 0.9 }]}
+      >
+        <Icon name="plus" size={18} color="#FFFFFF" stroke={2.5} />
+        <Text style={styles.fabText}>Apply for Leave</Text>
+      </Pressable>
 
       <ApplyLeaveModal
         visible={showApply}
@@ -196,6 +317,8 @@ export default function LeavesScreen() {
     </View>
   );
 }
+
+// ─── Apply Leave Modal (unchanged logic) ──────────────────────────────
 
 interface ApplyLeaveModalProps {
   visible: boolean;
@@ -372,97 +495,242 @@ function ApplyLeaveModal({ visible, onClose, onApplied }: ApplyLeaveModalProps) 
   );
 }
 
+// ─── styles ────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create((theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.bg },
   scroll: {
     padding: theme.spacing.lg,
-    paddingBottom: 120,
-    gap: theme.spacing.md,
+    paddingBottom: 100,
   },
-  card: { padding: theme.spacing.lg },
-  sectionTitle: {
-    fontSize: theme.typography.size.lg,
-    fontWeight: '600',
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.sm,
+
+  // Filter chips
+  chipsRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
   },
-  sectionHeader: {
-    fontSize: theme.typography.size.xl,
+  filterChip: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  filterChipActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  filterChipText: {
+    fontSize: theme.typography.size.md,
     fontWeight: '600',
     color: theme.colors.text,
-    marginTop: theme.spacing.md,
   },
-  balanceRow: {
+  filterChipTextActive: {
+    color: theme.colors.onPrimary,
+  },
+
+  // Hero card
+  heroCard: {
+    borderRadius: theme.radii.xl,
+    padding: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
+  },
+  heroTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: theme.spacing.md,
+  },
+  heroBalanceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  heroBalance: {
+    fontSize: 40,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+  heroBalanceSuffix: {
+    fontSize: theme.typography.size.lg,
+    color: 'rgba(255,255,255,0.85)',
+    fontWeight: '500',
+  },
+  heroSub: {
+    fontSize: theme.typography.size.sm,
+    color: 'rgba(255,255,255,0.6)',
+    marginTop: 4,
+    marginBottom: theme.spacing.md,
+  },
+  heroBar: {
+    height: 6,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    borderRadius: 3,
+    marginBottom: theme.spacing.lg,
+    overflow: 'hidden',
+  },
+  heroBarFill: {
+    height: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 3,
+  },
+  heroStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  heroStatLabel: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.6)',
+    fontWeight: '500',
+  },
+  heroStatValue: {
+    fontSize: theme.typography.size.xl,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+
+  // By-type grid
+  typeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.md,
+    marginBottom: theme.spacing.md,
   },
-  balancePill: {
-    backgroundColor: theme.colors.primary50,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    alignItems: 'center',
+  typeCard: {
+    width: '47%',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.md,
   },
-  balanceType: {
-    fontSize: theme.typography.size.sm,
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-  balanceValue: {
-    fontSize: theme.typography.size.lg,
-    color: theme.colors.text,
-    fontWeight: '700',
-  },
-  leaveRow: {
+  typeCardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: theme.spacing.sm,
   },
-  leaveType: {
-    fontSize: theme.typography.size.lg,
+  typeLabel: {
+    fontSize: theme.typography.size.md,
     fontWeight: '600',
     color: theme.colors.text,
   },
-  leaveStatus: {
+  typeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radii.pill,
+  },
+  typeBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  typeBar: {
+    height: 4,
+    backgroundColor: theme.colors.bgAlt,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  typeBarFill: {
+    height: 4,
+    borderRadius: 2,
+  },
+
+  // Leave request cards
+  requestCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
+  },
+  requestHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  requestIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: theme.colors.primary50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  requestMeta: {
+    flex: 1,
+  },
+  requestType: {
+    fontSize: theme.typography.size.md,
+    fontWeight: '700',
+    color: theme.colors.text,
+  },
+  requestDates: {
     fontSize: theme.typography.size.sm,
+    color: theme.colors.textMuted,
+    marginTop: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: theme.radii.pill,
+  },
+  statusBadgeText: {
+    fontSize: 11,
     fontWeight: '700',
   },
-  leaveDate: {
-    fontSize: theme.typography.size.md,
+  requestReason: {
+    fontSize: theme.typography.size.base,
     color: theme.colors.textMuted,
-    marginTop: theme.spacing.xs,
+    marginTop: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
   },
-  leaveReason: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.text,
-    marginTop: theme.spacing.xs,
-  },
-  actionRow: {
+  requestActions: {
     flexDirection: 'row',
-    gap: theme.spacing.lg,
-    marginTop: theme.spacing.sm,
+    gap: theme.spacing.xl,
+    marginTop: theme.spacing.md,
   },
-  actionLink: {
-    alignSelf: 'flex-start',
-  },
-  cancelLinkText: {
+  cancelText: {
     color: theme.colors.danger,
-    fontSize: theme.typography.size.md,
+    fontSize: theme.typography.size.sm,
     fontWeight: '600',
   },
-  attachLinkText: {
+  attachText: {
     color: theme.colors.primary,
-    fontSize: theme.typography.size.md,
+    fontSize: theme.typography.size.sm,
     fontWeight: '600',
   },
+
+  // FAB
   fab: {
     position: 'absolute',
-    bottom: theme.spacing.lg,
-    left: theme.spacing.lg,
-    right: theme.spacing.lg,
-    height: 48,
+    bottom: theme.spacing.xl,
+    left: theme.spacing.xl,
+    right: theme.spacing.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.sm,
+    height: 52,
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radii.lg,
+    boxShadow: '0 4px 16px rgba(91,91,245,0.35)',
   },
+  fabText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.size.lg,
+    fontWeight: '700',
+  },
+
+  // Modal fields (kept from original)
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
@@ -475,9 +743,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     gap: 10,
   },
-  dateCol: {
-    flex: 1,
-  },
+  dateCol: { flex: 1 },
   dateBtn: {
     height: 48,
     borderWidth: 1,

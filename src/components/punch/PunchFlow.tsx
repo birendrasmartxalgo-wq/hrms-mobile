@@ -311,13 +311,17 @@ export function PunchFlow({ open, mode, employeeId, onClose, onSuccess }: PunchF
 
           {(phase === 'camera' || phase === 'submitting') ? (
             <View style={styles.body}>
-              <View style={styles.cameraWrap}>
-                <CameraView ref={cameraRef} style={styles.camera} facing="front" />
+              <View style={styles.cameraRingOuter}>
+                <View style={styles.cameraRingInner}>
+                  <View style={styles.cameraWrap}>
+                    <CameraView ref={cameraRef} style={styles.camera} facing="front" />
+                  </View>
+                </View>
               </View>
               <Text style={styles.cameraHint}>
                 {phase === 'submitting'
                   ? 'Uploading selfie…'
-                  : 'A selfie is required to verify your identity.'}
+                  : 'Center your face in the frame'}
               </Text>
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
               {phase === 'submitting' ? (
@@ -527,7 +531,7 @@ const styles = StyleSheet.create((theme) => ({
 
   body: {
     paddingHorizontal: 20,
-    paddingBottom: 24,
+    paddingBottom: 54,
     paddingTop: 4,
     gap: theme.spacing.lg,
     alignItems: 'stretch',
@@ -596,14 +600,31 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.success,
   },
 
-  cameraWrap: {
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    overflow: 'hidden',
-    borderWidth: 4,
-    borderColor: theme.colors.primary,
+  cameraRingOuter: {
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    borderWidth: 3,
+    borderColor: '#D4A017',
     alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 0 18px rgba(212, 160, 23, 0.35)',
+  },
+  cameraRingInner: {
+    width: 248,
+    height: 248,
+    borderRadius: 124,
+    borderWidth: 2,
+    borderColor: '#F5D064',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraWrap: {
+    width: 236,
+    height: 236,
+    borderRadius: 118,
+    overflow: 'hidden',
   },
   camera: { flex: 1 },
   cameraHint: {
