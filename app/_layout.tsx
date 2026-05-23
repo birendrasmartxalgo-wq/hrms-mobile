@@ -2,6 +2,7 @@ import { Stack, router, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { View, Text, AppState, AppStateStatus } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { QueryClientProvider } from '@tanstack/react-query';
 import '../src/theme/unistyles.config';
 import '../src/perf/markers'; // marks `app:bundle` on module load
@@ -75,6 +76,7 @@ function RootLayoutInner() {
         }}
       >
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        <NavigationBar style={isDark ? 'light' : 'dark'} />
         <Text style={{ color: theme.colors.text }}>Checking version...</Text>
       </View>
     );
@@ -84,6 +86,7 @@ function RootLayoutInner() {
     return (
       <>
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        <NavigationBar style={isDark ? 'light' : 'dark'} />
         <UpgradeRequired />
       </>
     );
@@ -92,6 +95,7 @@ function RootLayoutInner() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,

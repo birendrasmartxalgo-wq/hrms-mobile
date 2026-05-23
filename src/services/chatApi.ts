@@ -4,7 +4,7 @@ export type { ChatParticipant, Conversation, ChatMessage } from '../types/chat';
 import type { Conversation, ChatMessage } from '../types/chat';
 
 export async function fetchConversations(): Promise<Conversation[]> {
-  const { data, error } = await api.get<Conversation[]>('/chat/list');
+  const { data, error } = await api.get<Conversation[]>('/chat/');
   if (error || !data) return [];
   if (Array.isArray(data)) return data;
   return (data as { data: Conversation[] }).data ?? [];

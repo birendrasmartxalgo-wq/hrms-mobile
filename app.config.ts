@@ -102,6 +102,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             'We need your location to verify office geofence during punch in/out.',
         },
       ],
+      [
+        'expo-navigation-bar',
+        {
+          enforceContrast: false,
+        },
+      ],
     ],
     extra: {
       variant,

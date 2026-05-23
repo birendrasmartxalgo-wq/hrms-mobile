@@ -89,16 +89,6 @@ export default function ChatScreen() {
 
   return (
     <View style={styles.container}>
-      {/* ── Header Info ── */}
-      <View style={styles.headerInfo}>
-        <View>
-          <Text style={styles.headerTitle}>Chat</Text>
-          {totalUnread > 0 && (
-            <Text style={styles.headerSub}>{totalUnread} unread message{totalUnread > 1 ? 's' : ''}</Text>
-          )}
-        </View>
-      </View>
-
       {/* ── Search ── */}
       <View style={styles.searchWrap}>
         <SearchBar placeholder="Search conversations..." value={query} onChangeText={setQuery} />
@@ -230,7 +220,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.primary,
   },
   chipText: {
-    fontSize: theme.typography.size.md,
+    fontSize: theme.typography.size.sm,
     fontWeight: '600',
     color: theme.colors.text,
   },
