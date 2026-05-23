@@ -21,16 +21,14 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
-import * as SecureStore from 'expo-secure-store';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { api } from '../../api/client';
 import { Icon } from '../core/Icon';
 import { enqueueAction, queuedCount } from '../../services/offlineQueue';
 import { signSelfieUpload, uploadToS3 } from '../../services/presignedUpload';
 import { checkGeofence } from '../../services/geofence';
 
 export type PunchMode = 'punch-in' | 'punch-out';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
 
 type GeofenceState =
   | { kind: 'idle' }
@@ -59,24 +57,16 @@ async function punchWithKey(
   type: PunchMode,
   params: { lat: number; lng: number; accuracy: number; selfieKey: string },
 ): Promise<{ ok: boolean; status: number; body: any } | { networkError: true }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
   try {
-    const res = await fetch(`${API_URL}/api/v1/attendance/${type}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        lat: params.lat,
-        lng: params.lng,
-        accuracy: params.accuracy,
-        source: 'mobile',
-        selfieKey: params.selfieKey,
-      }),
+    const { data, error } = await api.post(`/attendance/${type}`, {
+      lat: params.lat,
+      lng: params.lng,
+      accuracy: params.accuracy,
+      source: 'mobile',
+      selfieKey: params.selfieKey,
     });
-    const body = await res.json().catch(() => ({}));
-    return { ok: res.ok, status: res.status, body };
+    if (error) return { ok: false, status: error.status, body: error.value };
+    return { ok: true, status: 200, body: data };
   } catch {
     return { networkError: true };
   }
@@ -86,7 +76,6 @@ async function punchMultipart(
   type: PunchMode,
   params: { lat: number; lng: number; accuracy: number; selfieUri: string },
 ): Promise<{ ok: boolean; status: number; body: any } | { networkError: true }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
   const form = new FormData();
   form.append('lat', String(params.lat));
   form.append('lng', String(params.lng));
@@ -94,13 +83,9 @@ async function punchMultipart(
   form.append('source', 'mobile');
   form.append('selfie', { uri: params.selfieUri, name: 'selfie.jpg', type: 'image/jpeg' } as any);
   try {
-    const res = await fetch(`${API_URL}/api/v1/attendance/${type}`, {
-      method: 'POST',
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: form as any,
-    });
-    const body = await res.json().catch(() => ({}));
-    return { ok: res.ok, status: res.status, body };
+    const { data, error } = await api.post(`/attendance/${type}`, form);
+    if (error) return { ok: false, status: error.status, body: error.value };
+    return { ok: true, status: 200, body: data };
   } catch {
     return { networkError: true };
   }

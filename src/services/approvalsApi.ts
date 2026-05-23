@@ -16,21 +16,7 @@
  *   PATCH  /api/v1/attendance/repunch-requests/:id/reject  body: { reason }
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
-async function authedFetch(path: string, init?: RequestInit) {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  return fetch(`${API_URL}/api/v1${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-}
+import { api, type ApiResult } from '../api/client';
 
 export type PendingKind = 'leave' | 'onboarding' | 'repunch';
 
@@ -53,35 +39,36 @@ export function decisionsKey(status: 'approved' | 'rejected') {
   return ['approvals', status] as const;
 }
 
+const empty: ApiResult<any> = { data: null, error: null };
+
 async function fetchByStatus(status: 'approved' | 'rejected'): Promise<PendingItem[]> {
   const [leavesRes, empsRes, repunchRes] = await Promise.all([
-    authedFetch(`/leaves/all?status=${status}`).catch(() => null),
-    authedFetch(`/employees?onboardingStatus=${status}&tab=all&limit=50`).catch(() => null),
-    authedFetch(`/attendance/repunch-requests?status=${status}&limit=50`).catch(() => null),
+    api.get<any>(`/leaves/all`, { query: { status } }).catch(() => empty),
+    api.get<any>('/employees', { query: { onboardingStatus: status, tab: 'all', limit: 50 } }).catch(() => empty),
+    api.get<any>('/attendance/repunch-requests', { query: { status, limit: 50 } }).catch(() => empty),
   ]);
   return mergeApprovalSources(leavesRes, empsRes, repunchRes);
 }
 
 async function fetchPending(): Promise<PendingItem[]> {
   const [leavesRes, empsRes, repunchRes] = await Promise.all([
-    authedFetch('/leaves/pending').catch(() => null),
-    authedFetch('/employees/pending-approvals').catch(() => null),
-    authedFetch('/attendance/repunch-requests').catch(() => null),
+    api.get<any>('/leaves/pending').catch(() => empty),
+    api.get<any>('/employees/pending-approvals').catch(() => empty),
+    api.get<any>('/attendance/repunch-requests').catch(() => empty),
   ]);
   return mergeApprovalSources(leavesRes, empsRes, repunchRes);
 }
 
-async function mergeApprovalSources(
-  leavesRes: Response | null,
-  empsRes: Response | null,
-  repunchRes: Response | null,
-): Promise<PendingItem[]> {
-
+function mergeApprovalSources(
+  leavesRes: ApiResult<any>,
+  empsRes: ApiResult<any>,
+  repunchRes: ApiResult<any>,
+): PendingItem[] {
   const out: PendingItem[] = [];
 
-  if (leavesRes?.ok) {
-    const j = await leavesRes.json().catch(() => ({}));
-    const items: any[] = j?.data ?? j?.items ?? j ?? [];
+  if (!leavesRes.error && leavesRes.data) {
+    const j = leavesRes.data;
+    const items: any[] = j?.data ?? j?.items ?? (Array.isArray(j) ? j : []);
     for (const lv of items) {
       const startDate = (lv.startDate || '').slice(0, 10);
       const endDate = (lv.endDate || '').slice(0, 10);
@@ -103,9 +90,9 @@ async function mergeApprovalSources(
     }
   }
 
-  if (empsRes?.ok) {
-    const j = await empsRes.json().catch(() => ({}));
-    const items: any[] = j?.data ?? j?.items ?? j?.employees ?? j ?? [];
+  if (!empsRes.error && empsRes.data) {
+    const j = empsRes.data;
+    const items: any[] = j?.data ?? j?.items ?? j?.employees ?? (Array.isArray(j) ? j : []);
     for (const e of items) {
       out.push({
         id: `onboarding:${e._id}`,
@@ -119,9 +106,9 @@ async function mergeApprovalSources(
     }
   }
 
-  if (repunchRes?.ok) {
-    const j = await repunchRes.json().catch(() => ({}));
-    const items: any[] = j?.data ?? j?.items ?? j ?? [];
+  if (!repunchRes.error && repunchRes.data) {
+    const j = repunchRes.data;
+    const items: any[] = j?.data ?? j?.items ?? (Array.isArray(j) ? j : []);
     for (const r of items) {
       const empName = r.employee?.name ?? 'Employee';
       const empId = r.employee?.empId;
@@ -139,7 +126,6 @@ async function mergeApprovalSources(
     }
   }
 
-  // Newest first.
   out.sort((a, b) => new Date(b.when ?? 0).getTime() - new Date(a.when ?? 0).getTime());
   return out;
 }
@@ -172,36 +158,31 @@ export type DecisionInput = { item: PendingItem; reason?: string };
 
 async function approve({ item }: DecisionInput): Promise<{ ok: boolean; message?: string }> {
   const realId = item.id.split(':')[1];
-  let res: Response;
+  let result: ApiResult<any>;
   if (item.kind === 'leave') {
-    res = await authedFetch(`/leaves/${realId}/approve`, { method: 'PATCH' });
+    result = await api.patch(`/leaves/${realId}/approve`);
   } else if (item.kind === 'onboarding') {
-    res = await authedFetch(`/employees/${realId}/approve`, { method: 'PUT' });
+    result = await api.put(`/employees/${realId}/approve`);
   } else {
-    res = await authedFetch(`/attendance/repunch-requests/${realId}/approve`, { method: 'PATCH' });
+    result = await api.patch(`/attendance/repunch-requests/${realId}/approve`);
   }
-  if (res.ok) return { ok: true };
-  const j = await res.json().catch(() => ({}));
-  return { ok: false, message: j?.message ?? `HTTP ${res.status}` };
+  if (!result.error) return { ok: true };
+  return { ok: false, message: (result.error.value as any)?.message ?? `HTTP ${result.error.status}` };
 }
 
 async function reject({ item, reason }: DecisionInput): Promise<{ ok: boolean; message?: string }> {
   const realId = item.id.split(':')[1];
-  const body = JSON.stringify({ reason: reason ?? '' });
-  let res: Response;
+  const body = { reason: reason ?? '' };
+  let result: ApiResult<any>;
   if (item.kind === 'leave') {
-    res = await authedFetch(`/leaves/${realId}/reject`, { method: 'PATCH', body });
+    result = await api.patch(`/leaves/${realId}/reject`, body);
   } else if (item.kind === 'onboarding') {
-    res = await authedFetch(`/employees/${realId}/reject`, { method: 'PUT', body });
+    result = await api.put(`/employees/${realId}/reject`, body);
   } else {
-    res = await authedFetch(`/attendance/repunch-requests/${realId}/reject`, {
-      method: 'PATCH',
-      body,
-    });
+    result = await api.patch(`/attendance/repunch-requests/${realId}/reject`, body);
   }
-  if (res.ok) return { ok: true };
-  const j = await res.json().catch(() => ({}));
-  return { ok: false, message: j?.message ?? `HTTP ${res.status}` };
+  if (!result.error) return { ok: true };
+  return { ok: false, message: (result.error.value as any)?.message ?? `HTTP ${result.error.status}` };
 }
 
 export function useApproveMutation() {

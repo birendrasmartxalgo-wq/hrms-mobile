@@ -1,6 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
+import { api } from '../api/client';
 
 export interface OfficeLocation {
   lat: number | null;
@@ -13,23 +11,12 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export async function getOfficeLocation(): Promise<OfficeLocation> {
   if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) return cache.value;
-  try {
-    const token = await SecureStore.getItemAsync('hrms_token');
-    const res = await fetch(`${API_URL}/api/v1/config/office-location`, {
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    });
-    if (!res.ok) return { lat: null, lng: null, radiusM: 100 };
-    const json = (await res.json()) as OfficeLocation;
-    cache = { value: json, fetchedAt: Date.now() };
-    return json;
-  } catch {
-    return { lat: null, lng: null, radiusM: 100 };
-  }
+  const { data, error } = await api.get<OfficeLocation>('/config/office-location');
+  if (error || !data) return { lat: null, lng: null, radiusM: 100 };
+  cache = { value: data, fetchedAt: Date.now() };
+  return data;
 }
 
-/**
- * Haversine distance in metres between two coordinates.
- */
 export function haversineMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const R = 6_371_000;
   const toRad = (d: number) => (d * Math.PI) / 180;

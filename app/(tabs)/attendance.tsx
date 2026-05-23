@@ -9,9 +9,9 @@
  */
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
 import { useFocusEffect } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { api } from '../../src/api/client';
 import { GlassContainer } from '../../src/components/core/GlassContainer';
 import { Icon } from '../../src/components/core/Icon';
 import { PunchFlow, type PunchMode } from '../../src/components/punch/PunchFlow';
@@ -22,33 +22,16 @@ import {
 } from '../../src/services/attendanceCache';
 import { useAuthStore } from '../../src/store/useAuthStore';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
 async function fetchToday(): Promise<any | null> {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  try {
-    const res = await fetch(`${API_URL}/api/v1/attendance/today`, {
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
+  const { data, error } = await api.get('/attendance/today');
+  if (error) return null;
+  return data;
 }
 
 async function fetchRepunchStatus(): Promise<{ status: 'pending' | 'approved' | 'rejected' } | null> {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  try {
-    const res = await fetch(`${API_URL}/api/v1/attendance/repunch-status`, {
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json?.data || null;
-  } catch {
-    return null;
-  }
+  const { data, error } = await api.get<{ data: any }>('/attendance/repunch-status');
+  if (error || !data) return null;
+  return (data as any)?.data || null;
 }
 
 function fmtTime(iso?: string): string {

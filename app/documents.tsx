@@ -20,8 +20,8 @@ import {
 import { Stack } from 'expo-router';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import * as SecureStore from 'expo-secure-store';
 import { StyleSheet } from 'react-native-unistyles';
+import { api } from '../src/api/client';
 import { Icon } from '../src/components/core/Icon';
 import { useAuthStore } from '../src/store/useAuthStore';
 import {
@@ -29,36 +29,21 @@ import {
   type EmployeeDocument,
 } from '../src/services/documentsApi';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
 async function downloadDocument(doc: EmployeeDocument): Promise<void> {
   if (!doc.key) {
     Alert.alert('Unavailable', 'This document has no stored file yet.');
     return;
   }
-  const token = await SecureStore.getItemAsync('hrms_token');
-  if (!token) {
-    Alert.alert('Not signed in', 'Please sign in again.');
-    return;
-  }
 
-  // 1. Request a presigned GET URL.
   let presignedUrl: string | null = null;
   try {
-    const res = await fetch(`${API_URL}/api/v1/uploads/sign-get`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ key: doc.key, filename: doc.name, expiresIn: 900 }),
+    const { data, error } = await api.post<{ url: string }>('/uploads/sign-get', {
+      key: doc.key,
+      filename: doc.name,
+      expiresIn: 900,
     });
-    if (!res.ok) {
-      const j = await res.json().catch(() => ({}));
-      throw new Error(j?.message ?? `Sign failed (HTTP ${res.status})`);
-    }
-    const j = await res.json();
-    presignedUrl = j?.url;
+    if (error) throw new Error((error.value as any)?.message ?? `Sign failed (HTTP ${error.status})`);
+    presignedUrl = data?.url ?? null;
   } catch (e: any) {
     Alert.alert('Download failed', e?.message ?? 'Could not get download URL.');
     return;

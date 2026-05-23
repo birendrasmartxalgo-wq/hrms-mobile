@@ -21,10 +21,8 @@ import {
 } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as SecureStore from 'expo-secure-store';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
+import { api } from '../src/api/client';
 
 type SalaryConfig = {
   _id: string;
@@ -43,18 +41,6 @@ type SalaryConfig = {
   epfNo?: string;
   esiNo?: string;
 };
-
-async function authedFetch(path: string, init?: RequestInit) {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  return fetch(`${API_URL}/api/v1${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-}
 
 function configKey(empId: string) {
   return ['salaryConfig', empId] as const;
@@ -85,12 +71,9 @@ export default function SalaryConfigScreen() {
     enabled: !!empId,
     queryKey: configKey(empId),
     queryFn: async (): Promise<SalaryConfig> => {
-      const res = await authedFetch(`/payroll/employee/${empId}/config`);
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j?.message ?? `Failed (HTTP ${res.status})`);
-      }
-      return (await res.json()) as SalaryConfig;
+      const { data, error } = await api.get<SalaryConfig>(`/payroll/employee/${empId}/config`);
+      if (error) throw new Error((error.value as any)?.message ?? `Failed (HTTP ${error.status})`);
+      return data as SalaryConfig;
     },
   });
 
@@ -133,15 +116,9 @@ export default function SalaryConfigScreen() {
         bankName: bankName.trim() || undefined,
         epfNo: epfNo.trim() || undefined,
       };
-      const res = await authedFetch(`/payroll/employee/${empId}/config`, {
-        method: 'PATCH',
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j?.message ?? `Failed (HTTP ${res.status})`);
-      }
-      return res.json();
+      const { data, error } = await api.patch(`/payroll/employee/${empId}/config`, body);
+      if (error) throw new Error((error.value as any)?.message ?? `Failed (HTTP ${error.status})`);
+      return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: configKey(empId) });

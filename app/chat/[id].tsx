@@ -14,7 +14,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import * as SecureStore from 'expo-secure-store';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Icon } from '../../src/components/core/Icon';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -26,26 +25,10 @@ import {
   type ChatMessage,
 } from '../../src/services/chatApi';
 import { useChatSocket } from '../../src/services/chatSocket';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
+import { signDownload } from '../../src/services/presignedUpload';
 
 async function presignGetUrl(key: string): Promise<string | null> {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  try {
-    const res = await fetch(`${API_URL}/api/v1/uploads/sign-get`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ key, expiresIn: 900 }),
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json?.url || null;
-  } catch {
-    return null;
-  }
+  return signDownload(key);
 }
 
 interface DisplayMessage {

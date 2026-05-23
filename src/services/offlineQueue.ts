@@ -1,7 +1,5 @@
-import * as SecureStore from 'expo-secure-store';
 import { getDb } from '../db/client';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
+import { api } from '../api/client';
 
 export type PunchAction = {
   kind: 'punch';
@@ -59,7 +57,6 @@ async function bumpAttempts(id: string): Promise<void> {
 }
 
 async function postPunch(action: PunchAction): Promise<{ ok: boolean; status: number; body: any }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
   const form = new FormData();
   form.append('lat', String(action.lat));
   form.append('lng', String(action.lng));
@@ -71,13 +68,9 @@ async function postPunch(action: PunchAction): Promise<{ ok: boolean; status: nu
     type: 'image/jpeg',
   } as any);
 
-  const res = await fetch(`${API_URL}/api/v1/attendance/${action.punchType}`, {
-    method: 'POST',
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: form as any,
-  });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, body };
+  const { data, error } = await api.post<any>(`/attendance/${action.punchType}`, form);
+  if (error) return { ok: false, status: error.status, body: error.value };
+  return { ok: true, status: 200, body: data };
 }
 
 /**

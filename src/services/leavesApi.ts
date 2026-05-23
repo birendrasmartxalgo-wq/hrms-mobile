@@ -1,73 +1,34 @@
-import * as SecureStore from 'expo-secure-store';
+import { api } from '../api/client';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
-async function authedFetch(path: string, init?: RequestInit) {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  return fetch(`${API_URL}/api/v1${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-}
-
-export type LeaveType = 'CL' | 'SL' | 'EL' | 'CO' | 'LOP' | 'ML' | 'PL' | 'BL';
-export type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'withdrawn';
-
-export interface Leave {
-  _id: string;
-  leaveType: LeaveType;
-  startDate: string;
-  endDate: string;
-  reason: string;
-  status: LeaveStatus;
-  halfDay?: boolean;
-  halfDayPeriod?: 'morning' | 'afternoon';
-  daysRequested?: number;
-}
+export type { LeaveType, LeaveStatus, Leave, ApplyLeavePayload } from '../types/leaves';
+import type { Leave, ApplyLeavePayload } from '../types/leaves';
 
 export async function fetchMyLeaves(): Promise<Leave[]> {
-  const res = await authedFetch('/leaves/my');
-  if (!res.ok) return [];
-  const json = await res.json();
-  return (json.data || []) as Leave[];
+  const { data, error } = await api.get<{ data: Leave[] }>('/leaves/my');
+  if (error || !data) return [];
+  return ((data as any).data ?? []) as Leave[];
 }
 
 export async function fetchMyBalance(): Promise<Record<string, number> | null> {
-  const res = await authedFetch('/leaves/balance');
-  if (!res.ok) return null;
-  return res.json();
-}
-
-export interface ApplyLeavePayload {
-  leaveType: LeaveType;
-  startDate: string;
-  endDate: string;
-  reason: string;
-  halfDay?: boolean;
-  halfDayPeriod?: 'morning' | 'afternoon';
+  const { data, error } = await api.get<Record<string, number>>('/leaves/balance');
+  if (error) return null;
+  return data;
 }
 
 export async function applyLeave(payload: ApplyLeavePayload): Promise<{ ok: boolean; status: number; body: any }> {
-  const res = await authedFetch('/leaves/', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, body };
+  const { data, error } = await api.post('/leaves/', payload);
+  if (error) return { ok: false, status: error.status, body: error.value };
+  return { ok: true, status: 200, body: data };
 }
 
 export async function cancelLeave(id: string): Promise<{ ok: boolean }> {
-  const res = await authedFetch(`/leaves/${id}/cancel`, { method: 'PATCH' });
-  return { ok: res.ok };
+  const { error } = await api.patch(`/leaves/${id}/cancel`);
+  return { ok: !error };
 }
 
 export async function withdrawLeave(id: string): Promise<{ ok: boolean }> {
-  const res = await authedFetch(`/leaves/${id}/withdraw`, { method: 'PATCH' });
-  return { ok: res.ok };
+  const { error } = await api.patch(`/leaves/${id}/withdraw`);
+  return { ok: !error };
 }
 
 export async function uploadLeaveAttachment(
@@ -76,14 +37,9 @@ export async function uploadLeaveAttachment(
   filename = 'attachment.jpg',
   mimeType = 'image/jpeg',
 ): Promise<{ ok: boolean; body: any }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
   const form = new FormData();
   form.append('file', { uri, name: filename, type: mimeType } as any);
-  const res = await fetch(`${API_URL}/api/v1/leaves/${leaveId}/attachment`, {
-    method: 'POST',
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: form as any,
-  });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, body };
+  const { data, error } = await api.post(`/leaves/${leaveId}/attachment`, form);
+  if (error) return { ok: false, body: error.value };
+  return { ok: true, body: data };
 }

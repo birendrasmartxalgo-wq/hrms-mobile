@@ -1,18 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
-async function authedFetch(path: string, init?: RequestInit) {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  return fetch(`${API_URL}/api/v1${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-}
+import { api } from '../api/client';
 
 export interface UpdateProfilePayload {
   name?: string;
@@ -29,39 +15,24 @@ export interface UpdateProfilePayload {
 export async function updateProfile(
   payload: UpdateProfilePayload,
 ): Promise<{ ok: boolean; body: any }> {
-  const res = await authedFetch('/profile/me', {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, body };
+  const { data, error } = await api.put('/profile/me', payload);
+  if (error) return { ok: false, body: error.value };
+  return { ok: true, body: data };
 }
 
 export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<{ ok: boolean; body: any }> {
-  const res = await authedFetch('/profile/change-password', {
-    method: 'PUT',
-    body: JSON.stringify({ currentPassword, newPassword }),
-  });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, body };
+  const { data, error } = await api.put('/profile/change-password', { currentPassword, newPassword });
+  if (error) return { ok: false, body: error.value };
+  return { ok: true, body: data };
 }
 
 export async function uploadAvatar(uri: string): Promise<{ ok: boolean; body: any }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
   const form = new FormData();
-  form.append('file', {
-    uri,
-    name: 'avatar.jpg',
-    type: 'image/jpeg',
-  } as any);
-  const res = await fetch(`${API_URL}/api/v1/profile/avatar`, {
-    method: 'POST',
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: form as any,
-  });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, body };
+  form.append('file', { uri, name: 'avatar.jpg', type: 'image/jpeg' } as any);
+  const { data, error } = await api.post('/profile/avatar', form);
+  if (error) return { ok: false, body: error.value };
+  return { ok: true, body: data };
 }

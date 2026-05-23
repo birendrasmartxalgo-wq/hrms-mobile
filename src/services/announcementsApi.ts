@@ -1,13 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
-async function authedFetch(path: string) {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  return fetch(`${API_URL}/api/v1${path}`, {
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-  });
-}
+import { api } from '../api/client';
 
 export type AnnouncementPriority = 'normal' | 'important' | 'urgent';
 
@@ -22,8 +13,9 @@ export interface Announcement {
 }
 
 export async function fetchAnnouncements(limit = 50): Promise<Announcement[]> {
-  const res = await authedFetch(`/announcements?limit=${limit}`);
-  if (!res.ok) return [];
-  const json = await res.json();
-  return (json.data || []) as Announcement[];
+  const { data, error } = await api.get<{ data: Announcement[] }>('/announcements', {
+    query: { limit },
+  });
+  if (error || !data) return [];
+  return ((data as any).data ?? []) as Announcement[];
 }

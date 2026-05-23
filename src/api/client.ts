@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
+import { env } from '../config/env';
 
-const RAW_API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-const API_BASE = `${RAW_API_URL.replace(/\/$/, '')}/api/v1`;
+const API_BASE = env.API_BASE;
 
 const TOKEN_KEY = 'hrms_token';
 const REFRESH_KEY = 'hrms_refresh';
@@ -104,11 +104,11 @@ export const api = {
     request<T>('PUT', path, body, opts),
   patch: <T = any>(path: string, body?: unknown, opts?: RequestOpts) =>
     request<T>('PATCH', path, body, opts),
-  delete: <T = any>(path: string, opts?: RequestOpts) =>
-    request<T>('DELETE', path, undefined, opts),
+  delete: <T = any>(path: string, body?: unknown, opts?: RequestOpts) =>
+    request<T>('DELETE', path, body, opts),
 };
 
-export const API_URL = RAW_API_URL;
+export const API_URL = env.API_URL;
 
 /**
  * Attempt a one-shot refresh using the stored refresh token.

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
+import { API_URL } from '../api/client';
 
 function toWsUrl(httpUrl: string): string {
   if (httpUrl.startsWith('https://')) return 'wss://' + httpUrl.slice('https://'.length);
@@ -15,7 +14,6 @@ export interface WsFrame {
 }
 
 interface UseChatSocketOpts {
-  /** Frames to invoke per incoming event type */
   on?: Partial<Record<string, (data: any) => void>>;
 }
 
@@ -30,12 +28,6 @@ export interface ChatSocket {
   typingStop: (conversationId: string) => void;
 }
 
-/**
- * Persistent-ish WebSocket connection. Reconnects with exponential backoff (capped).
- *
- * The handlers in `opts.on` are stored in a ref so that updating handler identity
- * doesn't tear down the socket — important for chat threads that re-render often.
- */
 export function useChatSocket(opts: UseChatSocketOpts = {}): ChatSocket {
   const wsRef = useRef<WebSocket | null>(null);
   const handlersRef = useRef(opts.on || {});
@@ -43,7 +35,6 @@ export function useChatSocket(opts: UseChatSocketOpts = {}): ChatSocket {
   const reconnectRef = useRef({ attempts: 0, timer: null as any });
   const closedByUserRef = useRef(false);
 
-  // Keep latest handlers without forcing the effect to re-run.
   useEffect(() => {
     handlersRef.current = opts.on || {};
   }, [opts.on]);
@@ -77,16 +68,13 @@ export function useChatSocket(opts: UseChatSocketOpts = {}): ChatSocket {
       setReady(false);
       wsRef.current = null;
       if (closedByUserRef.current) return;
-      // Exponential backoff, capped at 30s
       const attempts = reconnectRef.current.attempts + 1;
       reconnectRef.current.attempts = attempts;
       const delay = Math.min(30_000, 1000 * Math.pow(2, attempts));
       reconnectRef.current.timer = setTimeout(connect, delay);
     };
 
-    ws.onerror = () => {
-      // onclose will follow; reconnect handled there.
-    };
+    ws.onerror = () => {};
   }, []);
 
   useEffect(() => {

@@ -1,18 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
-
-async function authedFetch(path: string, init?: RequestInit) {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  return fetch(`${API_URL}/api/v1${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-}
+import { api } from '../api/client';
 
 export interface AppNotification {
   _id: string;
@@ -25,22 +11,21 @@ export interface AppNotification {
 }
 
 export async function fetchNotifications(): Promise<AppNotification[]> {
-  const res = await authedFetch('/notifications/');
-  if (!res.ok) return [];
-  const json = await res.json();
-  return (json.data || []) as AppNotification[];
+  const { data, error } = await api.get<{ data: AppNotification[] }>('/notifications/');
+  if (error || !data) return [];
+  return ((data as any).data ?? []) as AppNotification[];
 }
 
 export async function markRead(id: string): Promise<void> {
-  await authedFetch(`/notifications/${id}/read`, { method: 'PATCH' });
+  await api.patch(`/notifications/${id}/read`);
 }
 
 export async function markAllRead(): Promise<void> {
-  await authedFetch('/notifications/read-all', { method: 'PATCH' });
+  await api.patch('/notifications/read-all');
 }
 
 export async function dismissNotification(id: string): Promise<void> {
-  await authedFetch(`/notifications/${id}`, { method: 'DELETE' });
+  await api.delete(`/notifications/${id}`);
 }
 
 export async function unreadCount(): Promise<number> {

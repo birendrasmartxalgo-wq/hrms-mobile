@@ -1,6 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
+import { api } from '../api/client';
 
 export interface SignedUpload {
   key: string;
@@ -30,31 +28,12 @@ export interface SignUploadParams {
   taskId?: string;
 }
 
-/**
- * Generic presigned-PUT helper. Returns `null` if the server refuses (most
- * commonly because S3 env vars aren't configured in dev — callers should
- * fall back to multipart upload where they have one).
- */
 export async function signUpload(params: SignUploadParams): Promise<SignedUpload | null> {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  if (!token) return null;
-  try {
-    const res = await fetch(`${API_URL}/api/v1/uploads/sign`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(params),
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as SignedUpload;
-  } catch {
-    return null;
-  }
+  const { data, error } = await api.post<SignedUpload>('/uploads/sign', params);
+  if (error || !data) return null;
+  return data;
 }
 
-/** Back-compat wrapper for the existing punch flow. */
 export async function signSelfieUpload(params: {
   contentType: string;
   employeeId: string;
@@ -66,10 +45,12 @@ export async function signSelfieUpload(params: {
   });
 }
 
-/**
- * Register an uploaded document against an employee by its pre-uploaded S3 key.
- * Mobile flow: signUpload({purpose:'document'}) → uploadToS3 → registerDocumentByKey.
- */
+export async function signDownload(key: string): Promise<string | null> {
+  const { data, error } = await api.post<{ url: string }>('/uploads/sign-get', { key });
+  if (error || !data?.url) return null;
+  return data.url;
+}
+
 export async function registerDocumentByKey(params: {
   employeeId: string;
   key: string;
@@ -78,37 +59,20 @@ export async function registerDocumentByKey(params: {
   contentType: string;
   docType: string;
 }): Promise<{ ok: boolean; message?: string }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  if (!token) return { ok: false, message: 'Not signed in' };
-  try {
-    const res = await fetch(
-      `${API_URL}/api/v1/employees/${params.employeeId}/documents/by-key`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          key: params.key,
-          name: params.name,
-          size: params.size,
-          contentType: params.contentType,
-          docType: params.docType,
-        }),
-      },
-    );
-    if (res.ok) return { ok: true };
-    const j = await res.json().catch(() => ({}));
-    return { ok: false, message: j?.message ?? `HTTP ${res.status}` };
-  } catch (e: any) {
-    return { ok: false, message: e?.message ?? 'Network error' };
-  }
+  const { error } = await api.post(
+    `/employees/${params.employeeId}/documents/by-key`,
+    {
+      key: params.key,
+      name: params.name,
+      size: params.size,
+      contentType: params.contentType,
+      docType: params.docType,
+    },
+  );
+  if (error) return { ok: false, message: (error.value as any)?.message ?? `HTTP ${error.status}` };
+  return { ok: true };
 }
 
-/**
- * Stream a local file URI to S3 with PUT. Returns true on 2xx.
- */
 export async function uploadToS3(signed: SignedUpload, fileUri: string): Promise<boolean> {
   try {
     const fileRes = await fetch(fileUri);

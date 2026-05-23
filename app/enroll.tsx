@@ -22,18 +22,16 @@ import {
 } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as SecureStore from 'expo-secure-store';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { api } from '../src/api/client';
 import { Icon } from '../src/components/core/Icon';
 import {
   registerDocumentByKey,
   signUpload,
   uploadToS3,
 } from '../src/services/presignedUpload';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:6000';
 
 type Form = {
   name: string;
@@ -95,27 +93,19 @@ function isoToDisplay(iso: string): string {
 async function enrollEmployee(
   form: Form,
 ): Promise<{ ok: boolean; status: number; body: any }> {
-  const token = await SecureStore.getItemAsync('hrms_token');
-  const res = await fetch(`${API_URL}/api/v1/employees`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({
-      name: form.name.trim(),
-      email: form.email.trim().toLowerCase(),
-      password: form.password,
-      empId: form.empId.trim() || undefined,
-      department: form.department.trim() || undefined,
-      designation: form.designation.trim() || undefined,
-      role: form.role,
-      dateOfJoining: form.dateOfJoining || undefined,
-      phone: form.phone.trim() || undefined,
-    }),
+  const { data, error } = await api.post('/employees', {
+    name: form.name.trim(),
+    email: form.email.trim().toLowerCase(),
+    password: form.password,
+    empId: form.empId.trim() || undefined,
+    department: form.department.trim() || undefined,
+    designation: form.designation.trim() || undefined,
+    role: form.role,
+    dateOfJoining: form.dateOfJoining || undefined,
+    phone: form.phone.trim() || undefined,
   });
-  const body = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, body };
+  if (error) return { ok: false, status: error.status, body: error.value };
+  return { ok: true, status: 200, body: data };
 }
 
 export default function EnrollScreen() {
