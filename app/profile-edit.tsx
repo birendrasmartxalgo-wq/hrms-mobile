@@ -77,7 +77,7 @@ export default function ProfileEditScreen() {
       return;
     }
     try {
-      const { data } = await api.api.v1.auth.me.get();
+      const { data } = await api.get('/auth/me');
       if (data) useAuthStore.setState({ user: (data as any).user });
     } catch {}
     setSaving(false);

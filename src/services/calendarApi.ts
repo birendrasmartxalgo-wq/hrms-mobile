@@ -57,8 +57,8 @@ export function useMonthlyAttendanceQuery({ year, month }: { year: number; month
   return useQuery({
     queryKey: monthlyAttendanceKey(year, month),
     queryFn: async (): Promise<MonthlyAttendance> => {
-      const { data, error } = await api.api.v1.attendance.monthly.get({
-        query: { month: String(month), year: String(year) },
+      const { data, error } = await api.get('/attendance/monthly', {
+        query: { month, year },
       });
       if (error) {
         throw new Error((error.value as any)?.message ?? 'Failed to load monthly attendance');

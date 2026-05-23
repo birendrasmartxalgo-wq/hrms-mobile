@@ -57,13 +57,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({ token, refreshToken });
 
-      let { data, error } = await api.api.v1.auth.me.get();
+      let { data, error } = await api.get<{ user: User }>('/auth/me');
 
       if (error && refreshToken) {
         const newToken = await tryRefreshToken();
         if (newToken) {
           set({ token: newToken });
-          ({ data, error } = await api.api.v1.auth.me.get());
+          ({ data, error } = await api.get<{ user: User }>('/auth/me'));
         }
       }
 

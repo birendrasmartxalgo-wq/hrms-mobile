@@ -34,11 +34,11 @@ export function useTeamQuery(params: TeamQueryParams = {}) {
   return useQuery({
     queryKey: teamKey(params),
     queryFn: async (): Promise<TeamMember[]> => {
-      const { data, error } = await api.api.v1.employees.get({
+      const { data, error } = await api.get('/employees', {
         query: {
           search: params.search,
           department: params.department,
-        } as any,
+        },
       });
       if (error) {
         throw new Error((error.value as any)?.message ?? 'Failed to load team');

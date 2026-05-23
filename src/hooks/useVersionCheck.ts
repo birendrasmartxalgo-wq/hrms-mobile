@@ -10,7 +10,9 @@ export function useVersionCheck() {
   useEffect(() => {
     async function checkVersion() {
       try {
-        const { data, error } = await api.api.v1.config['mobile-version'].get();
+        const { data, error } = await api.get<{ minVersion: string; currentVersion: string }>(
+          '/config/mobile-version',
+        );
         if (error || !data) {
           // Fail open on the version gate: if the API is unreachable we don't
           // want to brick the app on first launch. Server-side auth/health

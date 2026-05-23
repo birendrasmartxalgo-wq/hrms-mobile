@@ -64,7 +64,7 @@ export function useMyDocumentsQuery(employeeId: string | undefined) {
     queryKey: documentsKey(employeeId ?? 'none'),
     queryFn: async (): Promise<DocumentsResponse> => {
       if (!employeeId) throw new Error('Missing employee id');
-      const { data, error } = await api.api.v1.employees({ id: employeeId }).documents.get();
+      const { data, error } = await api.get(`/employees/${employeeId}/documents`);
       if (error) {
         throw new Error((error.value as any)?.message ?? 'Failed to load documents');
       }

@@ -34,11 +34,11 @@ export function useHolidaysQuery({ year, month }: { year?: number; month?: numbe
   return useQuery({
     queryKey: holidaysKey(y, month),
     queryFn: async (): Promise<Holiday[]> => {
-      const { data, error } = await api.api.v1.config.holidays.get({
+      const { data, error } = await api.get('/config/holidays', {
         query: {
-          year: String(y),
-          ...(month !== undefined ? { month: String(month + 1) } : {}),
-        } as any,
+          year: y,
+          ...(month !== undefined ? { month: month + 1 } : {}),
+        },
       });
       if (error) {
         throw new Error((error.value as any)?.message ?? 'Failed to load holidays');

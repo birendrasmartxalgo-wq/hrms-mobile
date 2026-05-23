@@ -9,9 +9,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
-    "@elysiajs/eden": "^1.4.9",
     "@expo/ui": "~55.0.16",
-    "@hrms/contracts": "workspace:*",
     "@react-native-community/datetimepicker": "8.6.0",
     "@tanstack/react-query": "^5.100.10",
     "expo": "~55.0.24",
