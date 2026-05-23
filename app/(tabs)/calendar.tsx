@@ -1,10 +1,7 @@
-/**
- * Calendar — ported from design_screen/screens-b.jsx:436-591.
- * Phase B: UI only, static stub data. Phase C wires holidays + leaves via TanStack hooks.
- */
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { AppBar } from '../../src/components/core/AppBar';
 import { Icon } from '../../src/components/core/Icon';
@@ -12,6 +9,7 @@ import { mark, measure } from '../../src/perf/markers';
 import {
   useMonthlyAttendanceQuery,
   type MonthlyAttendance,
+  type MonthlyAttendanceRecord,
 } from '../../src/services/calendarApi';
 import { useHolidaysQuery, type Holiday } from '../../src/services/holidaysApi';
 
@@ -33,6 +31,17 @@ function deriveDayMap(monthly: MonthlyAttendance | undefined): Record<number, Da
   for (const lv of monthly.leaveDays) {
     const d = new Date(lv.date).getDate();
     if (!map[d]) map[d] = lv.halfDay ? 'half' : 'leave';
+  }
+  return map;
+}
+
+function deriveRecordMap(
+  monthly: MonthlyAttendance | undefined,
+): Record<number, MonthlyAttendanceRecord> {
+  if (!monthly) return {};
+  const map: Record<number, MonthlyAttendanceRecord> = {};
+  for (const r of monthly.records) {
+    map[new Date(r.date).getDate()] = r;
   }
   return map;
 }
@@ -63,28 +72,38 @@ function dayOfWeek(year: number, month: number, day: number): number {
   return new Date(year, month, day).getDay();
 }
 
+function fmtTime(iso?: string): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function fmtMinutes(mins?: number): string {
+  if (!mins || mins < 0) return '0h 00m';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
 export default function CalendarScreen() {
   const { theme } = useUnistyles();
   const today = new Date();
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selected, setSelected] = useState<number>(today.getDate());
 
-  // API expects 1-indexed month.
   const { data: monthly, isLoading, isFetching, error } = useMonthlyAttendanceQuery({
     year: cursor.year,
     month: cursor.month + 1,
   });
 
   const dayMap = useMemo(() => deriveDayMap(monthly), [monthly]);
+  const recordMap = useMemo(() => deriveRecordMap(monthly), [monthly]);
   const summary = useMemo(() => deriveSummary(monthly), [monthly]);
   const { data: holidays = [] } = useHolidaysQuery({
     year: cursor.year,
     month: cursor.month,
   });
 
-  useEffect(() => {
-    mark('calendar:mount');
-  }, []);
+  useEffect(() => { mark('calendar:mount'); }, []);
 
   useEffect(() => {
     if (monthly) {
@@ -102,8 +121,7 @@ export default function CalendarScreen() {
     [cursor],
   );
 
-  const isCurrentMonth =
-    cursor.year === today.getFullYear() && cursor.month === today.getMonth();
+  const isCurrentMonth = cursor.year === today.getFullYear() && cursor.month === today.getMonth();
   const todayDate = today.getDate();
 
   const goPrev = () => {
@@ -122,6 +140,8 @@ export default function CalendarScreen() {
     });
     setSelected(1);
   };
+
+  const selectedRecord = recordMap[selected];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -196,13 +216,13 @@ export default function CalendarScreen() {
 
         <View style={styles.legendRow}>
           {(
-          [
-            [theme.colors.success, 'Present'],
-            [theme.colors.primary600, 'Leave'],
-            [theme.colors.warn, 'Half'],
-            [theme.colors.danger, 'Absent'],
-          ] as const
-        ).map(([c, l]) => (
+            [
+              [theme.colors.success, 'Present'],
+              [theme.colors.primary600, 'Leave'],
+              [theme.colors.warn, 'Half'],
+              [theme.colors.danger, 'Absent'],
+            ] as const
+          ).map(([c, l]) => (
             <View key={l} style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: c }]} />
               <Text style={styles.legendText}>{l}</Text>
@@ -219,6 +239,8 @@ export default function CalendarScreen() {
             month={cursor.month}
             day={selected}
             isToday={isCurrentMonth && selected === todayDate}
+            record={selectedRecord}
+            status={dayMap[selected]}
           />
         </View>
 
@@ -289,28 +311,64 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  present: 'Present',
+  half_day: 'Half Day',
+  absent: 'Absent',
+  on_leave: 'On Leave',
+  work_from_home: 'WFH',
+  holiday: 'Holiday',
+  weekend: 'Weekend',
+};
+
 function SelectedDayCard({
   year,
   month,
   day,
   isToday,
+  record,
+  status,
 }: {
   year: number;
   month: number;
   day: number;
   isToday: boolean;
+  record?: MonthlyAttendanceRecord;
+  status?: DayStatus;
 }) {
+  const { theme } = useUnistyles();
   const weekday = new Date(year, month, day).toLocaleDateString('en-IN', { weekday: 'short' });
+  const fullWeekday = new Date(year, month, day).toLocaleDateString('en-IN', { weekday: 'long' });
+
+  const punchIn = fmtTime(record?.punchIn?.time);
+  const punchOut = fmtTime(record?.punchOut?.time);
+  const totalHrs = fmtMinutes(record?.netWorkingMinutes);
+  const statusLabel = record ? (STATUS_LABELS[record.status] || record.status) : undefined;
+
+  const statusColors: Record<string, { fg: string; bg: string }> = {
+    present: { fg: theme.colors.success, bg: theme.colors.success50 },
+    half: { fg: theme.colors.warn, bg: theme.colors.warn50 },
+    leave: { fg: theme.colors.primary600, bg: theme.colors.primary50 },
+    absent: { fg: theme.colors.danger, bg: theme.colors.danger50 },
+  };
+  const sc = status ? statusColors[status] : undefined;
+
   return (
     <View style={styles.dayCard}>
       <View style={styles.dayCardHeader}>
         <View style={styles.dayBadge}>
-          <Text style={styles.dayBadgeWeek}>{weekday}</Text>
+          <Text style={styles.dayBadgeWeek}>{weekday.toUpperCase()}</Text>
           <Text style={styles.dayBadgeNum}>{day}</Text>
         </View>
         <View style={styles.dayCardMeta}>
-          <Text style={styles.dayCardTitle}>{isToday ? 'Today' : weekday}</Text>
-          <Text style={styles.dayCardSub}>Bhubaneswar Office · Engineering</Text>
+          <Text style={styles.dayCardTitle}>{isToday ? 'Today' : fullWeekday}</Text>
+          {statusLabel ? (
+            <View style={[styles.statusPill, sc ? { backgroundColor: sc.bg } : undefined]}>
+              <Text style={[styles.statusPillText, sc ? { color: sc.fg } : undefined]}>
+                {statusLabel}
+              </Text>
+            </View>
+          ) : null}
         </View>
         {isToday ? (
           <View style={styles.todayPill}>
@@ -319,18 +377,23 @@ function SelectedDayCard({
         ) : null}
       </View>
       <View style={styles.dayCardDivider} />
-      <DataRow k="Punch-in" v="—" />
-      <DataRow k="Punch-out" v="—" />
-      <DataRow k="Total hours" v="0h 00m" />
+      <InfoRow label="Punch-in" value={punchIn} />
+      <InfoRow label="Punch-out" value={punchOut} />
+      <InfoRow label="Total hours" value={totalHrs} bold />
+      {record?.isLate ? (
+        <View style={styles.latePill}>
+          <Text style={styles.latePillText}>Late arrival</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function DataRow({ k, v }: { k: string; v: string }) {
+function InfoRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
-    <View style={styles.dataRow}>
-      <Text style={styles.dataKey}>{k}</Text>
-      <Text style={styles.dataValue}>{v}</Text>
+    <View style={styles.infoRow}>
+      <Text style={styles.infoKey}>{label}</Text>
+      <Text style={[styles.infoValue, bold && styles.infoValueBold]}>{value}</Text>
     </View>
   );
 }
@@ -346,7 +409,15 @@ function HolidaysCard({ month, holidays }: { month: number; holidays: Holiday[] 
   return (
     <View style={styles.holidaysCard}>
       {holidays.map((h, i) => (
-        <View key={h.day} style={[styles.holidayRow, i < holidays.length - 1 && styles.holidayRowDivider]}>
+        <Pressable
+          key={h.day}
+          onPress={() => router.push('/holidays')}
+          style={({ pressed }) => [
+            styles.holidayRow,
+            i < holidays.length - 1 && styles.holidayRowDivider,
+            pressed && styles.holidayRowPressed,
+          ]}
+        >
           <View style={styles.holidayBadge}>
             <Text style={styles.holidayBadgeM}>{MONTH_SHORT[month].toUpperCase()}</Text>
             <Text style={styles.holidayBadgeD}>{h.day}</Text>
@@ -356,11 +427,13 @@ function HolidaysCard({ month, holidays }: { month: number; holidays: Holiday[] 
             <Text style={styles.holidaySub}>{h.weekday} · Public holiday</Text>
           </View>
           <Icon name="chevronR" size={18} />
-        </View>
+        </Pressable>
       ))}
     </View>
   );
 }
+
+// ─── styles ────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create((theme) => ({
   safe: {
@@ -368,7 +441,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.bg,
   },
   scroll: {
-    paddingBottom: 32,
+    paddingBottom: 40,
   },
   navRow: {
     flexDirection: 'row',
@@ -377,11 +450,12 @@ const styles = StyleSheet.create((theme) => ({
   navBtn: {
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    ...theme.shadow.s1,
   },
 
   chipsRow: {
@@ -399,7 +473,8 @@ const styles = StyleSheet.create((theme) => ({
     padding: 12,
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
-    ...theme.shadow.s2,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   loadingOverlay: {
     position: 'absolute',
@@ -467,13 +542,13 @@ const styles = StyleSheet.create((theme) => ({
 
   sectionLabelWrap: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
+    paddingTop: 20,
+    paddingBottom: 10,
   },
   sectionLabel: {
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: theme.colors.textMuted,
   },
@@ -485,7 +560,8 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     padding: 16,
-    ...theme.shadow.s2,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   dayCardHeader: {
     flexDirection: 'row',
@@ -499,12 +575,12 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.primary100,
     alignItems: 'center',
     justifyContent: 'center',
+    borderCurve: 'continuous',
   },
   dayBadgeWeek: {
     fontSize: 9,
     fontWeight: '700',
     color: theme.colors.primary700,
-    textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   dayBadgeNum: {
@@ -514,22 +590,32 @@ const styles = StyleSheet.create((theme) => ({
   },
   dayCardMeta: {
     flex: 1,
+    gap: 4,
   },
   dayCardTitle: {
     fontWeight: '700',
     fontSize: 15,
     color: theme.colors.text,
   },
-  dayCardSub: {
-    fontSize: 12,
+  statusPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.bgAlt,
+  },
+  statusPillText: {
+    fontSize: 11,
+    fontWeight: '600',
     color: theme.colors.textMuted,
-    marginTop: 2,
   },
   todayPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.primary100,
+    borderWidth: 1,
+    borderColor: theme.colors.primary100,
+    backgroundColor: theme.colors.primary50,
   },
   todayPillText: {
     fontSize: 11,
@@ -541,26 +627,46 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.border,
     marginVertical: 14,
   },
-  dataRow: {
+  infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    paddingVertical: 4,
   },
-  dataKey: {
+  infoKey: {
     fontSize: 13,
     color: theme.colors.textMuted,
   },
-  dataValue: {
+  infoValue: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     color: theme.colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  infoValueBold: {
+    fontWeight: '700',
+  },
+  latePill: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radii.pill,
+    backgroundColor: theme.colors.warn50,
+    borderWidth: 1,
+    borderColor: theme.colors.warn100,
+  },
+  latePillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: theme.colors.warnText,
   },
 
   holidaysCard: {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     overflow: 'hidden',
-    ...theme.shadow.s2,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   holidayRow: {
     flexDirection: 'row',
@@ -572,6 +678,9 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
   },
+  holidayRowPressed: {
+    opacity: 0.85,
+  },
   holidayBadge: {
     width: 44,
     height: 44,
@@ -579,6 +688,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.pink100,
     alignItems: 'center',
     justifyContent: 'center',
+    borderCurve: 'continuous',
   },
   holidayBadgeM: {
     fontSize: 9,
@@ -601,11 +711,13 @@ const styles = StyleSheet.create((theme) => ({
   holidaySub: {
     fontSize: 12,
     color: theme.colors.textMuted,
+    marginTop: 2,
   },
   empty: {
     fontSize: 13,
     color: theme.colors.textMuted,
     textAlign: 'center',
+    paddingVertical: 8,
   },
 }));
 
@@ -618,7 +730,8 @@ const chipStyles = StyleSheet.create((theme) => ({
     paddingVertical: 8,
     borderRadius: theme.radii.lg,
     backgroundColor: theme.colors.surface,
-    ...theme.shadow.s1,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
     flexShrink: 0,
     variants: {
       accent: {
@@ -652,6 +765,7 @@ const chipStyles = StyleSheet.create((theme) => ({
   value: {
     fontWeight: '700',
     fontSize: 14,
+    fontVariant: ['tabular-nums'],
     variants: {
       accent: {
         present: { color: theme.colors.success },
@@ -695,9 +809,6 @@ const dayStyles = StyleSheet.create((theme) => ({
         false: {},
       },
     },
-    compoundVariants: [
-      // Selected overrides status background — handled by ordering above.
-    ],
   },
   label: {
     fontSize: 14,
