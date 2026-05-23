@@ -69,6 +69,7 @@ export default function ApprovalsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Approvals', headerBackTitle: 'Back' }} />
+      {/* subtitle rendered below header */}
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.scroll}
@@ -370,7 +371,8 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     padding: 14,
-    ...theme.shadow.s1,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   cardHead: { flexDirection: 'row', gap: 12 },
   kindBadge: {
@@ -433,7 +435,6 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: theme.colors.success,
-    ...theme.shadow.s1,
   },
   approveText: { color: theme.colors.onPrimary, fontWeight: '600', fontSize: 13 },
   btnPressed: { opacity: theme.opacity.pressed },
@@ -453,8 +454,8 @@ const statStyles = StyleSheet.create((theme) => ({
         danger: { backgroundColor: theme.colors.danger },
       },
       active: {
-        true: { ...theme.shadow.s2, transform: [{ translateY: -2 }] },
-        false: { opacity: theme.opacity.pressed },
+        true: { transform: [{ scale: 1.02 }] },
+        false: { opacity: 0.75 },
       },
     },
   },
@@ -470,6 +471,7 @@ const statStyles = StyleSheet.create((theme) => ({
     fontWeight: '800',
     color: theme.colors.onPrimary,
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
 }));
 

@@ -219,7 +219,6 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.sm,
     backgroundColor: theme.colors.primary,
     borderRadius: 12,
-    ...theme.shadow.primary,
   },
   enrollText: { color: theme.colors.onPrimary, fontWeight: '600', fontSize: 13 },
 
@@ -234,9 +233,8 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
     borderRadius: 12,
     padding: 10,
-    borderWidth: 0,
-    borderColor: 'transparent',
-    ...theme.shadow.s1,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   statLabel: {
     fontSize: 10,
@@ -248,6 +246,7 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 18,
     fontWeight: '700',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
 
   searchWrap: {
