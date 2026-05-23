@@ -196,7 +196,8 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 12,
     alignItems: 'center',
     gap: 4,
-    ...theme.shadow.s1,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   actionTilePressed: { opacity: 0.7 },
   actionLabel: {
@@ -222,7 +223,8 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     overflow: 'hidden',
-    ...theme.shadow.s2,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
 
   row: {

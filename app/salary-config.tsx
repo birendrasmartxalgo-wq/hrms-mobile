@@ -365,7 +365,8 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
     padding: 16,
-    ...theme.shadow.s1,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
 
   field: { marginBottom: 14 },
@@ -408,7 +409,7 @@ const styles = StyleSheet.create((theme) => ({
   autoRow: { flexDirection: 'row', marginTop: 8, gap: 12 },
   autoCol: { flex: 1 },
   autoCaption: { color: theme.colors.textMuted, fontSize: 11 },
-  autoValue: { fontWeight: '700', fontSize: 14, color: theme.colors.text, marginTop: 2 },
+  autoValue: { fontWeight: '700', fontSize: 14, color: theme.colors.text, marginTop: 2, fontVariant: ['tabular-nums'] },
 
   toggleRow: {
     flexDirection: 'row',
@@ -448,7 +449,6 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 12,
     alignItems: 'center',
     paddingVertical: 14,
-    ...theme.shadow.primary,
   },
   primaryBtnText: { color: theme.colors.onPrimary, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.5 },
