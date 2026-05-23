@@ -107,6 +107,26 @@ const brand = {
   primary50: '#F1F2FF',
 } as const;
 
+const opacity = {
+  pressed: 0.85,
+  disabled: 0.5,
+  dimmed: 0.7,
+} as const;
+
+const zIndex = {
+  base: 0,
+  raised: 1,
+  appBar: 2,
+  dropdown: 10,
+  modal: 50,
+  overlay: 100,
+  toast: 200,
+} as const;
+
+const gradients = {
+  brand: ['#5B5BF5', '#7C3AED'] as const,
+} as const;
+
 export const lightTheme = {
   name: 'light' as const,
   colors: {
@@ -142,12 +162,43 @@ export const lightTheme = {
     infoText: '#0369A1',
     violet100: '#EDE9FE',
     pink100: '#FCE7F3',
+
+    overlay: 'rgba(15,23,42,0.45)',
+    overlayStrong: 'rgba(15,23,42,0.55)',
+
+    disabledBg: '#E6E8EE',
+    disabledText: '#94A3B8',
+
+    pink: '#EC4899',
+    pink50: '#FCE7F3',
+    pink700: '#BE185D',
+    orange: '#F97316',
+    orange50: '#FFF7ED',
+    violet: '#7C3AED',
+    violet50: '#F5F3FF',
+    indigo100: '#E0E7FF',
+    danger600: '#DC2626',
+
+    status: {
+      present:  { fg: '#16A34A', bg: '#D1FAE5' },
+      absent:   { fg: '#EF4444', bg: '#FEE2E2' },
+      leave:    { fg: '#4F46E5', bg: '#E0E7FF' },
+      half:     { fg: '#B45309', bg: '#FEF3C7' },
+      late:     { fg: '#7C3AED', bg: '#EDE9FE' },
+      pending:  { fg: '#F59E0B', bg: '#FEF3C7' },
+      approved: { fg: '#16A34A', bg: '#D1FAE5' },
+      rejected: { fg: '#EF4444', bg: '#FEE2E2' },
+      unknown:  { fg: '#64748B', bg: '#EEF0F4' },
+    },
   },
   radii,
   spacing,
   typography,
   shadow,
   motion,
+  opacity,
+  zIndex,
+  gradients,
 };
 
 export const darkTheme = {
@@ -188,6 +239,34 @@ export const darkTheme = {
     infoText: '#7DD3FC',
     violet100: 'rgba(124,58,237,0.22)',
     pink100: 'rgba(236,72,153,0.22)',
+
+    overlay: 'rgba(0,0,0,0.55)',
+    overlayStrong: 'rgba(0,0,0,0.7)',
+
+    disabledBg: '#252B40',
+    disabledText: '#475569',
+
+    pink: '#EC4899',
+    pink50: 'rgba(236,72,153,0.12)',
+    pink700: '#F472B6',
+    orange: '#F97316',
+    orange50: 'rgba(249,115,22,0.12)',
+    violet: '#7C3AED',
+    violet50: 'rgba(124,58,237,0.12)',
+    indigo100: 'rgba(79,70,229,0.22)',
+    danger600: '#DC2626',
+
+    status: {
+      present:  { fg: '#4ADE80', bg: 'rgba(22,163,74,0.18)' },
+      absent:   { fg: '#F87171', bg: 'rgba(239,68,68,0.18)' },
+      leave:    { fg: '#818CF8', bg: 'rgba(79,70,229,0.18)' },
+      half:     { fg: '#FCD34D', bg: 'rgba(245,158,11,0.18)' },
+      late:     { fg: '#A78BFA', bg: 'rgba(124,58,237,0.18)' },
+      pending:  { fg: '#FBBF24', bg: 'rgba(245,158,11,0.18)' },
+      approved: { fg: '#4ADE80', bg: 'rgba(22,163,74,0.18)' },
+      rejected: { fg: '#F87171', bg: 'rgba(239,68,68,0.18)' },
+      unknown:  { fg: '#94A3B8', bg: 'rgba(100,116,139,0.18)' },
+    },
   },
   radii,
   spacing,
@@ -199,6 +278,9 @@ export const darkTheme = {
     s3: { ...shadow.s3, shadowOpacity: 0.5 },
   },
   motion,
+  opacity,
+  zIndex,
+  gradients,
 };
 
-export type AppTheme = typeof lightTheme;
+export type AppTheme = typeof lightTheme | typeof darkTheme;

@@ -14,6 +14,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { api } from '../../src/api/client';
 import { GlassContainer } from '../../src/components/core/GlassContainer';
 import { Icon } from '../../src/components/core/Icon';
+import { Banner } from '../../src/components/ui';
 import { PunchFlow, type PunchMode } from '../../src/components/punch/PunchFlow';
 import { drainQueue, queuedCount } from '../../src/services/offlineQueue';
 import {
@@ -152,37 +153,19 @@ export default function AttendanceScreen() {
       </GlassContainer>
 
       {pending > 0 ? (
-        <View style={[styles.banner, styles.bannerInfo]}>
-          <Icon name="refresh" size={16} color={theme.colors.primary} />
-          <Text style={[styles.bannerText, { color: theme.colors.primary }]}>
-            {pending} action{pending > 1 ? 's' : ''} queued · will sync on reconnect
-          </Text>
-        </View>
+        <Banner variant="info" icon="refresh">
+          {pending} action{pending > 1 ? 's' : ''} queued · will sync on reconnect
+        </Banner>
       ) : null}
 
       {repunch?.status === 'pending' ? (
-        <View style={[styles.banner, styles.bannerWarn]}>
-          <Icon name="clock" size={16} color={theme.colors.warnText} />
-          <Text style={[styles.bannerText, { color: theme.colors.warnText }]}>
-            Re-punch request pending admin approval
-          </Text>
-        </View>
+        <Banner variant="warn" icon="clock">Re-punch request pending admin approval</Banner>
       ) : null}
       {repunch?.status === 'approved' ? (
-        <View style={[styles.banner, styles.bannerOk]}>
-          <Icon name="check" size={16} color={theme.colors.success} stroke={3} />
-          <Text style={[styles.bannerText, { color: theme.colors.success }]}>
-            Re-punch approved — you can punch in again
-          </Text>
-        </View>
+        <Banner variant="success" icon="check">Re-punch approved — you can punch in again</Banner>
       ) : null}
       {repunch?.status === 'rejected' ? (
-        <View style={[styles.banner, styles.bannerDanger]}>
-          <Icon name="x" size={16} color={theme.colors.danger} stroke={3} />
-          <Text style={[styles.bannerText, { color: theme.colors.danger }]}>
-            Re-punch request rejected
-          </Text>
-        </View>
+        <Banner variant="danger" icon="x">Re-punch request rejected</Banner>
       ) : null}
 
       <View style={styles.actions}>
@@ -293,37 +276,6 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 4,
   },
 
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: 10,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-  },
-  bannerInfo: {
-    backgroundColor: theme.colors.primary50,
-    borderColor: theme.colors.primary100,
-  },
-  bannerOk: {
-    backgroundColor: theme.colors.success50,
-    borderColor: theme.colors.success100,
-  },
-  bannerWarn: {
-    backgroundColor: theme.colors.warn50,
-    borderColor: theme.colors.warn100,
-  },
-  bannerDanger: {
-    backgroundColor: theme.colors.danger50,
-    borderColor: theme.colors.danger100,
-  },
-  bannerText: {
-    fontSize: 13,
-    fontWeight: '500',
-    flex: 1,
-  },
-
   actions: {
     flexDirection: 'row',
     gap: theme.spacing.md,
@@ -338,8 +290,8 @@ const styles = StyleSheet.create((theme) => ({
     height: 52,
     borderRadius: theme.radii.md,
   },
-  actionBtnDisabled: { opacity: 0.4 },
-  actionBtnPressed: { opacity: 0.85 },
+  actionBtnDisabled: { opacity: theme.opacity.disabled },
+  actionBtnPressed: { opacity: theme.opacity.pressed },
   punchInBtn: {
     backgroundColor: theme.colors.primary,
     ...theme.shadow.primary,

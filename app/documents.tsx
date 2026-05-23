@@ -13,16 +13,16 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  StyleSheet as RNStyleSheet,
   Text,
   View,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { api } from '../src/api/client';
 import { Icon } from '../src/components/core/Icon';
+import { Banner, ChipGroup, Chip, EmptyState, ListCard } from '../src/components/ui';
 import { useAuthStore } from '../src/store/useAuthStore';
 import {
   useMyDocumentsQuery,
@@ -85,13 +85,16 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'financial', label: 'Financial' },
 ];
 
-const CATEGORY_TINTS: Record<string, { bg: string; fg: string }> = {
-  identity: { bg: '#D1FAE5', fg: '#16A34A' },
-  employment: { bg: '#E8EAFE', fg: '#4F46E5' },
-  education: { bg: '#E0F2FE', fg: '#0369A1' },
-  financial: { bg: '#FEF3C7', fg: '#B45309' },
-  other: { bg: '#EDE9FE', fg: '#7C3AED' },
-};
+function categoryTint(cat: string, theme: { colors: any }): { bg: string; fg: string } {
+  const map: Record<string, { bg: string; fg: string }> = {
+    identity: { bg: theme.colors.success100, fg: theme.colors.success },
+    employment: { bg: theme.colors.primary100, fg: theme.colors.primary600 },
+    education: { bg: theme.colors.info100, fg: theme.colors.infoText },
+    financial: { bg: theme.colors.warn100, fg: theme.colors.warnText },
+    other: { bg: theme.colors.violet100, fg: theme.colors.violet },
+  };
+  return map[cat] ?? map.other;
+}
 
 function categorize(name: string): TabId {
   const lower = name.toLowerCase();
@@ -134,6 +137,7 @@ export default function DocumentsScreen() {
   const employeeId = ((user?.employee as any)?._id || user?.employee) as string | undefined;
   const empIdStr = employeeId ? String(employeeId) : undefined;
   const [tab, setTab] = useState<TabId>('all');
+  const { theme } = useUnistyles();
 
   const { data, isLoading, error } = useMyDocumentsQuery(empIdStr);
 
@@ -158,45 +162,34 @@ export default function DocumentsScreen() {
           {documents.length} file{documents.length === 1 ? '' : 's'} · {verifiedCount} verified
         </Text>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabRow}
-        >
-          {TABS.map((t) => {
-            const active = tab === t.id;
-            return (
-              <Pressable
-                key={t.id}
-                onPress={() => setTab(t.id)}
-                style={[styles.tab, active && styles.tabActive]}
-              >
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{t.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <ChipGroup scrollable>
+          {TABS.map((t) => (
+            <Chip
+              key={t.id}
+              label={t.label}
+              active={tab === t.id}
+              onPress={() => setTab(t.id)}
+            />
+          ))}
+        </ChipGroup>
 
         {isLoading ? (
           <ActivityIndicator style={styles.spinner} />
         ) : error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{(error as Error).message}</Text>
-          </View>
+          <Banner variant="danger">{(error as Error).message}</Banner>
         ) : visible.length === 0 ? (
-          <Text style={styles.empty}>
-            {tab === 'all' ? 'No documents on file yet.' : `No ${tab} documents.`}
-          </Text>
+          <EmptyState
+            title={tab === 'all' ? 'No documents on file yet.' : `No ${tab} documents.`}
+          />
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
-            <View style={styles.card}>
-              {visible.map((d, i) => {
+            <ListCard>
+              {visible.map((d) => {
                 const cat = (d.category as TabId) ?? categorize(d.name);
-                const tint = CATEGORY_TINTS[cat] ?? CATEGORY_TINTS.other;
+                const tint = categoryTint(cat, theme);
                 const ext = fileExt(d.name, d.mimeType);
-                const last = i === visible.length - 1;
                 return (
-                  <View key={d._id} style={[styles.row, !last && styles.rowDivider]}>
+                  <View key={d._id} style={styles.row}>
                     <View style={[styles.fileBadge, { backgroundColor: tint.bg }]}>
                       <Icon name="fileText" size={18} color={tint.fg} stroke={2} />
                       <Text style={[styles.fileExt, { color: tint.fg }]}>{ext}</Text>
@@ -207,7 +200,7 @@ export default function DocumentsScreen() {
                           {d.name}
                         </Text>
                         {d.verified ? (
-                          <Icon name="check" size={12} color="#16A34A" stroke={3} />
+                          <Icon name="check" size={12} color={theme.colors.success} stroke={3} />
                         ) : null}
                       </View>
                       <Text style={styles.sub}>
@@ -225,7 +218,7 @@ export default function DocumentsScreen() {
                   </View>
                 );
               })}
-            </View>
+            </ListCard>
           </ScrollView>
         )}
       </View>
@@ -244,59 +237,12 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.size.md,
     color: theme.colors.textMuted,
   },
-  tabRow: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    gap: theme.spacing.xs,
-    flexDirection: 'row',
-  },
-  tab: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radii.pill,
-    backgroundColor: theme.colors.surface,
-    ...theme.shadow.s1,
-  },
-  tabActive: {
-    backgroundColor: theme.colors.primary,
-  },
-  tabText: {
-    fontSize: theme.typography.size.md,
-    fontWeight: '600',
-    color: theme.colors.textMuted,
-  },
-  tabTextActive: {
-    color: theme.colors.onPrimary,
-  },
   spinner: {
     marginTop: theme.spacing.xl,
-  },
-  empty: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: theme.spacing.xl,
-  },
-  errorBox: {
-    margin: theme.spacing.lg,
-    padding: theme.spacing.lg,
-    backgroundColor: theme.colors.danger50,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.danger100,
-  },
-  errorText: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.danger,
   },
   list: {
     padding: theme.spacing.lg,
     paddingTop: 0,
-  },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    overflow: 'hidden',
-    ...theme.shadow.s2,
   },
   row: {
     flexDirection: 'row',
@@ -304,10 +250,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
-  },
-  rowDivider: {
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
   },
   fileBadge: {
     width: 40,
@@ -349,5 +291,5 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionBtnPressed: { opacity: 0.6 },
+  actionBtnPressed: { opacity: theme.opacity.dimmed },
 }));

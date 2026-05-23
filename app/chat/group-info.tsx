@@ -135,7 +135,7 @@ export default function GroupInfoScreen() {
                 <Pressable
                   style={({ pressed }) => [styles.dangerBtn, pressed && styles.dangerBtnPressed]}
                 >
-                  <Icon name="logout" size={18} color="#B45309" stroke={2.2} />
+                  <Icon name="logout" size={18} color={theme.colors.warnText} stroke={2.2} />
                   <Text style={styles.dangerText}>Leave group</Text>
                 </Pressable>
               </View>
@@ -274,6 +274,6 @@ const styles = StyleSheet.create((theme) => ({
   dangerBtnPressed: { opacity: 0.7 },
   dangerText: {
     fontWeight: '600',
-    color: '#B45309',
+    color: theme.colors.warnText,
   },
 }));

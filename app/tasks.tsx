@@ -16,6 +16,8 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { GlassContainer } from '../src/components/core/GlassContainer';
 import { NativeButton } from '../src/components/core/NativeButton';
 import { Icon } from '../src/components/core/Icon';
+import { ChipGroup, Chip, EmptyState } from '../src/components/ui';
+import type { AppTheme } from '../src/theme/tokens';
 import { useAuthStore } from '../src/store/useAuthStore';
 import {
   createTask,
@@ -34,12 +36,15 @@ const FILTERS: Array<{ key: TaskStatus | 'all'; label: string }> = [
   { key: 'done', label: 'Done' },
 ];
 
-const PRIORITY_COLORS: Record<string, string> = {
-  urgent: '#ef4444',
-  high: '#f97316',
-  medium: '#f59e0b',
-  low: '#94a3b8',
-};
+function priorityColor(p: string, theme: AppTheme): string {
+  const map: Record<string, string> = {
+    urgent: theme.colors.danger,
+    high: theme.colors.orange,
+    medium: theme.colors.warn,
+    low: theme.colors.textSoft,
+  };
+  return map[p] ?? theme.colors.textSoft;
+}
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
   backlog: 'Backlog',
@@ -117,26 +122,11 @@ export default function TasksScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
-        {FILTERS.map((f) => {
-          const active = filter === f.key;
-          return (
-            <Pressable
-              key={f.key}
-              style={[styles.filterChip, active && styles.filterChipActive]}
-              onPress={() => setFilter(f.key)}
-            >
-              <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                {f.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <ChipGroup scrollable>
+        {FILTERS.map((f) => (
+          <Chip key={f.key} label={f.label} active={filter === f.key} onPress={() => setFilter(f.key)} />
+        ))}
+      </ChipGroup>
 
       <Pressable
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
@@ -159,7 +149,7 @@ export default function TasksScreen() {
         {loading ? (
           <ActivityIndicator color={theme.colors.primary} />
         ) : tasks.length === 0 ? (
-          <Text style={styles.empty}>No tasks{filter !== 'all' ? ` in "${filter}"` : ''}.</Text>
+          <EmptyState title={`No tasks${filter !== 'all' ? ` in "${filter}"` : ''}.`} />
         ) : (
           tasks.map((task) => (
             <Pressable
@@ -176,7 +166,7 @@ export default function TasksScreen() {
                     <View
                       style={[
                         styles.prioDot,
-                        { backgroundColor: PRIORITY_COLORS[task.priority] },
+                        { backgroundColor: priorityColor(task.priority, theme) },
                       ]}
                     />
                   )}
@@ -278,24 +268,11 @@ function CreateTaskModal({ visible, onClose, onCreated, defaultAssignee }: Creat
         />
 
         <Text style={modalStyles.label}>Priority</Text>
-        <View style={modalStyles.prioRow}>
-          {PRIORITIES.map((p) => {
-            const active = priority === p;
-            return (
-              <Pressable
-                key={p}
-                style={[modalStyles.prioChip, active && modalStyles.prioChipActive]}
-                onPress={() => setPriority(p)}
-              >
-                <Text
-                  style={[modalStyles.prioChipText, active && modalStyles.prioChipTextActive]}
-                >
-                  {p}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChipGroup>
+          {PRIORITIES.map((p) => (
+            <Chip key={p} label={p} active={priority === p} onPress={() => setPriority(p)} />
+          ))}
+        </ChipGroup>
 
         <Text style={modalStyles.label}>Due date (optional)</Text>
         <Pressable
@@ -366,31 +343,6 @@ const modalStyles = StyleSheet.create((theme) => ({
     paddingTop: theme.spacing.sm,
     textAlignVertical: 'top',
   },
-  prioRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.xs,
-  },
-  prioChip: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  prioChipActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  prioChipText: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.text,
-    textTransform: 'capitalize',
-  },
-  prioChipTextActive: {
-    color: theme.colors.onPrimary,
-    fontWeight: '600',
-  },
   dateBtn: {
     height: 48,
     borderWidth: 1,
@@ -401,7 +353,7 @@ const modalStyles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
   },
   dateBtnPressed: {
-    opacity: 0.85,
+    opacity: theme.opacity.pressed,
   },
   dateBtnText: {
     fontSize: theme.typography.size.lg,
@@ -427,49 +379,19 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 10,
+    zIndex: theme.zIndex.dropdown,
     ...theme.shadow.primary,
   },
   fabPressed: {
-    opacity: 0.85,
-  },
-  filterRow: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    gap: theme.spacing.sm,
-    flexDirection: 'row',
-  },
-  filterChip: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  filterChipActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  filterChipText: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.text,
-  },
-  filterChipTextActive: {
-    color: theme.colors.onPrimary,
-    fontWeight: '600',
+    opacity: theme.opacity.pressed,
   },
   list: {
     padding: theme.spacing.lg,
     paddingTop: 0,
     gap: theme.spacing.md,
   },
-  empty: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginVertical: theme.spacing.lg,
-  },
   card: { padding: theme.spacing.lg },
-  cardPressed: { opacity: 0.85 },
+  cardPressed: { opacity: theme.opacity.pressed },
   taskHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',

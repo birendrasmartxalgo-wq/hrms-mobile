@@ -14,6 +14,7 @@ import * as Sharing from 'expo-sharing';
 import * as SecureStore from 'expo-secure-store';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { GlassContainer } from '../src/components/core/GlassContainer';
+import { EmptyState } from '../src/components/ui';
 import { fetchMySlips, getPdfUrl, type SalarySlip } from '../src/services/payrollApi';
 
 const MONTHS = [
@@ -125,7 +126,7 @@ export default function PayrollScreen() {
         {loading ? (
           <ActivityIndicator color={theme.colors.primary} style={styles.spinner} />
         ) : slips.length === 0 ? (
-          <Text style={styles.empty}>No finalized salary slips yet.</Text>
+          <EmptyState title="No finalized salary slips yet." />
         ) : (
           slips.map((s) => (
             <GlassContainer key={s._id} style={styles.card}>
@@ -237,10 +238,5 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.primary,
     fontWeight: '600',
     fontSize: theme.typography.size.lg,
-  },
-  empty: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: theme.spacing.xl,
   },
 }));

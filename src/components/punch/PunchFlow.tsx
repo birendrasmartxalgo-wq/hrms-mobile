@@ -478,7 +478,7 @@ const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...RNStyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15,23,42,0.55)',
+    backgroundColor: theme.colors.overlayStrong,
   },
   sheet: {
     backgroundColor: theme.colors.surface,
@@ -629,7 +629,7 @@ const styles = StyleSheet.create((theme) => ({
     alignSelf: 'center',
     ...theme.shadow.primary,
   },
-  shutterPressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
+  shutterPressed: { opacity: theme.opacity.pressed, transform: [{ scale: 0.96 }] },
   shutterInner: {
     width: 56,
     height: 56,
@@ -679,8 +679,8 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 12,
     ...theme.shadow.primary,
   },
-  primaryBtnDisabled: { opacity: 0.5 },
-  primaryBtnPressed: { opacity: 0.85 },
+  primaryBtnDisabled: { opacity: theme.opacity.disabled },
+  primaryBtnPressed: { opacity: theme.opacity.pressed },
   primaryBtnText: {
     color: theme.colors.onPrimary,
     fontWeight: '600',

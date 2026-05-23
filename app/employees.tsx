@@ -10,31 +10,46 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet as RNStyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Avatar } from '../src/components/core/Avatar';
 import { Icon } from '../src/components/core/Icon';
+import {
+  SearchBar,
+  AvatarWithStatus,
+  StatusBadge,
+  EmptyState,
+  Banner,
+  ListCard,
+} from '../src/components/ui';
+import type { BadgeVariant } from '../src/components/ui';
+import { statusColor } from '../src/theme/helpers';
+import type { AppTheme } from '../src/theme/tokens';
 import { useTeamQuery, type TeamMember } from '../src/services/teamApi';
 
 type FilterId = 'all' | 'present' | 'leave' | 'absent';
 
-const FILTERS: { id: FilterId; label: string; tint: string }[] = [
-  { id: 'all', label: 'Total', tint: '#5B5BF5' },
-  { id: 'present', label: 'Present', tint: '#16A34A' },
-  { id: 'leave', label: 'Leave', tint: '#F59E0B' },
-  { id: 'absent', label: 'Absent', tint: '#EF4444' },
+const FILTERS: { id: FilterId; label: string }[] = [
+  { id: 'all', label: 'Total' },
+  { id: 'present', label: 'Present' },
+  { id: 'leave', label: 'Leave' },
+  { id: 'absent', label: 'Absent' },
 ];
 
-const STATUS_TINT: Record<NonNullable<TeamMember['attendanceStatus']>, { fg: string; bg: string; label: string }> = {
-  present: { fg: '#16A34A', bg: '#D1FAE5', label: 'Present' },
-  leave: { fg: '#F59E0B', bg: '#FEF3C7', label: 'On leave' },
-  absent: { fg: '#EF4444', bg: '#FEE2E2', label: 'Absent' },
-  unknown: { fg: '#64748B', bg: '#EEF0F4', label: '—' },
+const STATUS_LABEL: Record<string, string> = {
+  present: 'Present',
+  leave: 'On leave',
+  absent: 'Absent',
+  unknown: '—',
+};
+
+const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
+  present: 'success',
+  leave: 'warn',
+  absent: 'danger',
+  unknown: 'muted',
 };
 
 export default function EmployeesScreen() {
@@ -42,6 +57,17 @@ export default function EmployeesScreen() {
   const [filter, setFilter] = useState<FilterId>('all');
   const { data: employees = [], isLoading, error } = useTeamQuery();
   const { theme } = useUnistyles();
+
+  const t = theme as AppTheme;
+  const filterTints: Record<FilterId, string> = useMemo(
+    () => ({
+      all: t.colors.primary,
+      present: statusColor('present', t).fg,
+      leave: statusColor('leave', t).fg,
+      absent: statusColor('absent', t).fg,
+    }),
+    [t],
+  );
 
   const counts = useMemo(() => {
     const c = { all: employees.length, present: 0, leave: 0, absent: 0 };
@@ -77,7 +103,10 @@ export default function EmployeesScreen() {
             <Pressable
               onPress={() => router.push('/enroll')}
               hitSlop={6}
-              style={({ pressed }) => [styles.enrollBtn, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.enrollBtn,
+                pressed && { opacity: theme.opacity.pressed },
+              ]}
             >
               <Icon name="plus" size={16} color={theme.colors.onPrimary} stroke={2.2} />
               <Text style={styles.enrollText}>Enroll</Text>
@@ -91,14 +120,15 @@ export default function EmployeesScreen() {
         <View style={styles.statRow}>
           {FILTERS.map((f) => {
             const active = filter === f.id;
+            const tint = filterTints[f.id];
             return (
               <Pressable
                 key={f.id}
                 onPress={() => setFilter(f.id)}
-                style={[styles.statCard, active && { borderColor: f.tint, borderWidth: 2 }]}
+                style={[styles.statCard, active && { borderColor: tint, borderWidth: 2 }]}
               >
                 <Text style={styles.statLabel}>{f.label}</Text>
-                <Text style={[styles.statValue, { color: f.tint }]}>
+                <Text style={[styles.statValue, { color: tint }]}>
                   {counts[f.id]}
                 </Text>
               </Pressable>
@@ -107,34 +137,22 @@ export default function EmployeesScreen() {
         </View>
 
         <View style={styles.searchWrap}>
-          <Icon name="search" size={18} style={styles.searchIcon} />
-          <TextInput
-            placeholder="Search name or ID…"
-            placeholderTextColor={theme.colors.textSoft}
-            value={q}
-            onChangeText={setQ}
-            style={styles.search}
-          />
+          <SearchBar placeholder="Search name or ID…" value={q} onChangeText={setQ} />
         </View>
 
         {isLoading ? (
           <ActivityIndicator style={styles.spinner} />
         ) : error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{(error as Error).message}</Text>
-          </View>
+          <Banner variant="danger" style={styles.bannerMargin}>
+            {(error as Error).message}
+          </Banner>
         ) : filtered.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Icon name="users" size={40} />
-            <Text style={styles.emptyTitle}>No employees</Text>
-            <Text style={styles.emptySub}>Nothing matches this filter.</Text>
-          </View>
+          <EmptyState icon="users" title="No employees" subtitle="Nothing matches this filter." />
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
-            <View style={styles.card}>
-              {filtered.map((e, i) => {
-                const tint = STATUS_TINT[e.attendanceStatus ?? 'unknown'];
-                const last = i === filtered.length - 1;
+            <ListCard>
+              {filtered.map((e) => {
+                const statusKey = e.attendanceStatus ?? 'unknown';
                 return (
                   <Pressable
                     key={e._id}
@@ -148,19 +166,10 @@ export default function EmployeesScreen() {
                     }
                     style={({ pressed }) => [
                       styles.row,
-                      !last && styles.rowDivider,
-                      pressed && styles.rowPressed,
+                      pressed && { opacity: theme.opacity.pressed },
                     ]}
                   >
-                    <View style={styles.avatarWrap}>
-                      <Avatar name={e.name} size={42} />
-                      <View
-                        style={[
-                          styles.statusDot,
-                          { backgroundColor: tint.fg, borderColor: theme.colors.surface },
-                        ]}
-                      />
-                    </View>
+                    <AvatarWithStatus name={e.name} size={42} status={statusKey} />
                     <View style={styles.meta}>
                       <Text style={styles.name} numberOfLines={1}>
                         {e.name}
@@ -177,13 +186,15 @@ export default function EmployeesScreen() {
                           : ''}
                       </Text>
                     </View>
-                    <View style={[styles.statusPill, { backgroundColor: tint.bg }]}>
-                      <Text style={[styles.statusPillText, { color: tint.fg }]}>{tint.label}</Text>
-                    </View>
+                    <StatusBadge
+                      label={STATUS_LABEL[statusKey] ?? '—'}
+                      variant={STATUS_BADGE_VARIANT[statusKey] ?? 'muted'}
+                      uppercase={false}
+                    />
                   </Pressable>
                 );
               })}
-            </View>
+            </ListCard>
           </ScrollView>
         )}
       </View>
@@ -211,7 +222,6 @@ const styles = StyleSheet.create((theme) => ({
     ...theme.shadow.primary,
   },
   enrollText: { color: theme.colors.onPrimary, fontWeight: '600', fontSize: 13 },
-  pressed: { opacity: 0.85 },
 
   statRow: {
     flexDirection: 'row',
@@ -244,82 +254,20 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.sm,
-    position: 'relative',
-  },
-  searchIcon: {
-    position: 'absolute',
-    left: theme.spacing.lg + 14,
-    top: theme.spacing.md + 12,
-    zIndex: 1,
-  },
-  search: {
-    height: 44,
-    paddingHorizontal: theme.spacing.lg,
-    paddingLeft: 40,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    fontSize: theme.typography.size.lg,
-    color: theme.colors.text,
   },
 
   spinner: { marginTop: theme.spacing.xl },
-  errorBox: {
-    margin: theme.spacing.lg,
-    padding: theme.spacing.lg,
-    backgroundColor: theme.colors.danger50,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.danger100,
-  },
-  errorText: { fontSize: theme.typography.size.md, color: theme.colors.danger },
-  emptyBox: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing.xl,
-  },
-  emptyTitle: { fontWeight: '700', marginTop: 10, color: theme.colors.text },
-  emptySub: { fontSize: 13, marginTop: 2, color: theme.colors.textMuted },
+  bannerMargin: { margin: theme.spacing.lg },
 
   list: { padding: theme.spacing.lg, paddingTop: 0 },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    overflow: 'hidden',
-    ...theme.shadow.s2,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.md,
     padding: theme.spacing.md,
   },
-  rowDivider: {
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
-  },
-  rowPressed: { opacity: 0.85 },
-  avatarWrap: { position: 'relative' },
-  statusDot: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-  },
   meta: { flex: 1, minWidth: 0 },
   name: { fontSize: theme.typography.size.lg, fontWeight: '600', color: theme.colors.text },
   role: { fontSize: theme.typography.size.sm, color: theme.colors.textMuted },
   sub: { fontSize: 11, color: theme.colors.textSoft, marginTop: 2 },
-  statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radii.pill,
-  },
-  statusPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
 }));

@@ -2,7 +2,6 @@ import {
   View,
   Text,
   ScrollView,
-  Modal,
   Alert,
   Pressable,
   ActivityIndicator,
@@ -17,7 +16,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { NativeButton } from '../src/components/core/NativeButton';
 import { GlassContainer } from '../src/components/core/GlassContainer';
-import { Icon } from '../src/components/core/Icon';
+import { ModalSheet, ChipGroup, Chip, ActionFooter, EmptyState } from '../src/components/ui';
+import { statusColor } from '../src/theme/helpers';
 import {
   applyLeave,
   cancelLeave,
@@ -30,8 +30,6 @@ import {
   type LeaveType,
 } from '../src/services/leavesApi';
 
-type AnyTheme = ReturnType<typeof useUnistyles>['theme'];
-
 const LEAVE_TYPES: LeaveType[] = ['CL', 'SL', 'EL', 'CO', 'LOP', 'ML', 'PL', 'BL'];
 const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   CL: 'Casual',
@@ -43,19 +41,6 @@ const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   PL: 'Paternity',
   BL: 'Bereavement',
 };
-
-function statusColor(s: Leave['status'], theme: AnyTheme) {
-  switch (s) {
-    case 'approved':
-      return theme.colors.success;
-    case 'rejected':
-      return theme.colors.danger;
-    case 'pending':
-      return theme.colors.primary;
-    default:
-      return theme.colors.textMuted;
-  }
-}
 
 export default function LeavesScreen() {
   const [leaves, setLeaves] = useState<Leave[]>([]);
@@ -158,7 +143,7 @@ export default function LeavesScreen() {
         {loading ? (
           <ActivityIndicator color={theme.colors.primary} />
         ) : leaves.length === 0 ? (
-          <Text style={styles.empty}>No leaves yet.</Text>
+          <EmptyState title="No leaves yet." />
         ) : (
           leaves.map((lv) => (
             <GlassContainer key={lv._id} style={styles.card}>
@@ -167,7 +152,7 @@ export default function LeavesScreen() {
                   {LEAVE_TYPE_LABEL[lv.leaveType] || lv.leaveType}
                   {lv.halfDay ? ` (½ ${lv.halfDayPeriod})` : ''}
                 </Text>
-                <Text style={[styles.leaveStatus, { color: statusColor(lv.status, theme) }]}>
+                <Text style={[styles.leaveStatus, { color: statusColor(lv.status, theme).fg }]}>
                   {lv.status.toUpperCase()}
                 </Text>
               </View>
@@ -289,131 +274,101 @@ function ApplyLeaveModal({ visible, onClose, onApplied }: ApplyLeaveModalProps) 
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.sheetRoot}>
-        <Pressable style={styles.sheetBackdrop} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.sheetGrabber} />
-          <View style={styles.sheetHeader}>
-            <View style={styles.sheetTitleWrap}>
-              <Text style={styles.sheetTitle}>Apply for Leave</Text>
-              <Text style={styles.sheetSub}>Submit a leave request to your manager.</Text>
-            </View>
-            <Pressable onPress={onClose} hitSlop={8} style={styles.sheetClose}>
-              <Icon name="x" size={20} />
-            </Pressable>
-          </View>
+    <ModalSheet
+      open={visible}
+      onClose={onClose}
+      title="Apply for Leave"
+      subtitle="Submit a leave request to your manager."
+      footer={
+        <ActionFooter
+          onCancel={onClose}
+          confirmLabel="Submit Request"
+          onConfirm={submit}
+          confirmDisabled={!canSubmit}
+          loading={submitting}
+        />
+      }
+    >
+      <Text style={styles.fieldLabel}>Leave Type</Text>
+      <ChipGroup>
+        {LEAVE_TYPES.map((t) => (
+          <Chip key={t} label={t} active={leaveType === t} onPress={() => setLeaveType(t)} />
+        ))}
+      </ChipGroup>
 
-          <ScrollView contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
-            <Text style={styles.fieldLabel}>Leave Type</Text>
-            <View style={styles.typeRow}>
-              {LEAVE_TYPES.map((t) => {
-                const active = leaveType === t;
-                return (
-                  <Pressable
-                    key={t}
-                    style={[styles.typeChip, active && styles.typeChipActive]}
-                    onPress={() => setLeaveType(t)}
-                  >
-                    <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>{t}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.dateRow}>
-              <View style={styles.dateCol}>
-                <Text style={styles.fieldLabel}>From</Text>
-                <Pressable style={styles.dateBtn} onPress={() => setShowStartPicker(true)}>
-                  <Text style={styles.dateBtnText}>{formatLabel(startDate)}</Text>
-                </Pressable>
-              </View>
-              <View style={styles.dateCol}>
-                <Text style={styles.fieldLabel}>To</Text>
-                <Pressable style={styles.dateBtn} onPress={() => setShowEndPicker(true)}>
-                  <Text style={styles.dateBtnText}>{formatLabel(endDate)}</Text>
-                </Pressable>
-              </View>
-            </View>
-            {showStartPicker && (
-              <DateTimePicker
-                value={startDate || new Date()}
-                mode="date"
-                display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                onChange={onStartChange}
-                minimumDate={new Date()}
-              />
-            )}
-            {showEndPicker && (
-              <DateTimePicker
-                value={endDate || startDate || new Date()}
-                mode="date"
-                display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                onChange={onEndChange}
-                minimumDate={startDate || new Date()}
-              />
-            )}
-
-            <View style={styles.halfDayRow}>
-              <View style={styles.halfDayMeta}>
-                <Text style={styles.halfDayTitle}>Half day</Text>
-                <Text style={styles.halfDaySub}>Counted as 0.5 day</Text>
-              </View>
-              <Switch
-                value={halfDay}
-                onValueChange={setHalfDay}
-                trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
-                thumbColor={theme.colors.surface}
-              />
-            </View>
-
-            <View style={styles.reasonHeader}>
-              <Text style={styles.fieldLabel}>Reason</Text>
-              <Text style={styles.reasonCount}>{reason.length}/200</Text>
-            </View>
-            <TextInput
-              value={reason}
-              onChangeText={(t) => setReason(t.slice(0, 200))}
-              placeholder="Briefly describe the reason for leave…"
-              placeholderTextColor={theme.colors.textSoft}
-              multiline
-              style={styles.reasonInput}
-            />
-
-            {dayCount > 0 ? (
-              <View style={styles.summary}>
-                <View style={styles.summaryBadge}>
-                  <Text style={styles.summaryBadgeText}>{dayCount}</Text>
-                </View>
-                <View style={styles.summaryMeta}>
-                  <Text style={styles.summaryTitle}>
-                    Applying for {dayCount} day{dayCount === 1 ? '' : 's'}
-                  </Text>
-                  <Text style={styles.summarySub}>Manager will review your request.</Text>
-                </View>
-              </View>
-            ) : null}
-          </ScrollView>
-
-          <View style={styles.sheetFooter}>
-            <Pressable
-              onPress={onClose}
-              disabled={submitting}
-              style={({ pressed }) => [styles.cancelBtn, pressed && styles.cancelBtnPressed]}
-            >
-              <Text style={styles.cancelBtnText}>Cancel</Text>
-            </Pressable>
-            <View style={styles.submitWrap}>
-              <NativeButton
-                title={submitting ? 'Submitting…' : 'Submit Request'}
-                onPress={submit}
-                disabled={submitting || !canSubmit}
-              />
-            </View>
-          </View>
+      <View style={styles.dateRow}>
+        <View style={styles.dateCol}>
+          <Text style={styles.fieldLabel}>From</Text>
+          <Pressable style={styles.dateBtn} onPress={() => setShowStartPicker(true)}>
+            <Text style={styles.dateBtnText}>{formatLabel(startDate)}</Text>
+          </Pressable>
+        </View>
+        <View style={styles.dateCol}>
+          <Text style={styles.fieldLabel}>To</Text>
+          <Pressable style={styles.dateBtn} onPress={() => setShowEndPicker(true)}>
+            <Text style={styles.dateBtnText}>{formatLabel(endDate)}</Text>
+          </Pressable>
         </View>
       </View>
-    </Modal>
+      {showStartPicker && (
+        <DateTimePicker
+          value={startDate || new Date()}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          onChange={onStartChange}
+          minimumDate={new Date()}
+        />
+      )}
+      {showEndPicker && (
+        <DateTimePicker
+          value={endDate || startDate || new Date()}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          onChange={onEndChange}
+          minimumDate={startDate || new Date()}
+        />
+      )}
+
+      <View style={styles.halfDayRow}>
+        <View style={styles.halfDayMeta}>
+          <Text style={styles.halfDayTitle}>Half day</Text>
+          <Text style={styles.halfDaySub}>Counted as 0.5 day</Text>
+        </View>
+        <Switch
+          value={halfDay}
+          onValueChange={setHalfDay}
+          trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+          thumbColor={theme.colors.surface}
+        />
+      </View>
+
+      <View style={styles.reasonHeader}>
+        <Text style={styles.fieldLabel}>Reason</Text>
+        <Text style={styles.reasonCount}>{reason.length}/200</Text>
+      </View>
+      <TextInput
+        value={reason}
+        onChangeText={(t) => setReason(t.slice(0, 200))}
+        placeholder="Briefly describe the reason for leave…"
+        placeholderTextColor={theme.colors.textSoft}
+        multiline
+        style={styles.reasonInput}
+      />
+
+      {dayCount > 0 ? (
+        <View style={styles.summary}>
+          <View style={styles.summaryBadge}>
+            <Text style={styles.summaryBadgeText}>{dayCount}</Text>
+          </View>
+          <View style={styles.summaryMeta}>
+            <Text style={styles.summaryTitle}>
+              Applying for {dayCount} day{dayCount === 1 ? '' : 's'}
+            </Text>
+            <Text style={styles.summarySub}>Manager will review your request.</Text>
+          </View>
+        </View>
+      ) : null}
+    </ModalSheet>
   );
 }
 
@@ -436,12 +391,6 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: '600',
     color: theme.colors.text,
     marginTop: theme.spacing.md,
-  },
-  empty: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-    marginVertical: theme.spacing.lg,
   },
   balanceRow: {
     flexDirection: 'row',
@@ -514,59 +463,6 @@ const styles = StyleSheet.create((theme) => ({
     right: theme.spacing.lg,
     height: 48,
   },
-  sheetRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheetBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15,23,42,0.45)',
-  },
-  sheet: {
-    maxHeight: '92%',
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    ...theme.shadow.s3,
-  },
-  sheetGrabber: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 4,
-    backgroundColor: theme.colors.borderStrong,
-    marginTop: 10,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 4,
-  },
-  sheetTitleWrap: { flex: 1 },
-  sheetTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    color: theme.colors.text,
-  },
-  sheetSub: {
-    fontSize: 13,
-    color: theme.colors.textMuted,
-    marginTop: 4,
-  },
-  sheetClose: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetBody: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    gap: theme.spacing.md,
-  },
   fieldLabel: {
     fontSize: 11,
     fontWeight: '700',
@@ -574,30 +470,6 @@ const styles = StyleSheet.create((theme) => ({
     textTransform: 'uppercase',
     color: theme.colors.textMuted,
     marginBottom: 6,
-  },
-  typeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.xs,
-  },
-  typeChip: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  typeChipActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  typeChipText: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.text,
-  },
-  typeChipTextActive: {
-    color: theme.colors.onPrimary,
-    fontWeight: '600',
   },
   dateRow: {
     flexDirection: 'row',
@@ -692,31 +564,5 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 11.5,
     color: theme.colors.textMuted,
     marginTop: 2,
-  },
-  sheetFooter: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 18,
-  },
-  cancelBtn: {
-    flex: 1,
-    backgroundColor: theme.colors.bgAlt,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-  },
-  cancelBtnPressed: {
-    opacity: 0.7,
-  },
-  cancelBtnText: {
-    fontWeight: '600',
-    color: theme.colors.textMuted,
-  },
-  submitWrap: {
-    flex: 2,
-    height: 48,
   },
 }));

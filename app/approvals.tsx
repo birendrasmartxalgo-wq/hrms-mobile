@@ -10,11 +10,9 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet as RNStyleSheet,
   Text,
   TextInput,
   View,
@@ -22,6 +20,7 @@ import {
 import { Stack } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Icon, type IconName } from '../src/components/core/Icon';
+import { EmptyState, ModalSheet, SectionHeader, StatusBadge } from '../src/components/ui';
 import {
   useApprovedDecisionsQuery,
   useApproveMutation,
@@ -48,8 +47,6 @@ export default function ApprovalsScreen() {
   const reject = useRejectMutation();
   const [rejectTarget, setRejectTarget] = useState<PendingItem | null>(null);
   const [tab, setTab] = useState<Tab>('pending');
-
-  const { theme } = useUnistyles();
 
   const items = pending.data ?? [];
   const approvedItems = approvedQ.data ?? [];
@@ -104,48 +101,33 @@ export default function ApprovalsScreen() {
           </Pressable>
         </View>
 
-        <SectionLabel>
+        <SectionHeader>
           {tab === 'pending'
             ? 'Awaiting your action'
             : tab === 'approved'
               ? 'Recently approved'
               : 'Recently rejected'}
-        </SectionLabel>
+        </SectionHeader>
 
         {activeQuery.isLoading ? (
           <ActivityIndicator style={styles.spinner} />
         ) : activeItems.length === 0 ? (
           <View style={styles.sectionPad}>
-            <View style={styles.emptyCard}>
-              <View
-                style={[
-                  styles.emptyIcon,
-                  {
-                    backgroundColor:
-                      tab === 'pending' ? theme.colors.success100 : theme.colors.bgAlt,
-                  },
-                ]}
-              >
-                <Icon
-                  name={tab === 'pending' ? 'check' : 'fileText'}
-                  size={32}
-                  stroke={3}
-                  color={tab === 'pending' ? theme.colors.success : theme.colors.textMuted}
-                />
-              </View>
-              <Text style={styles.emptyTitle}>
-                {tab === 'pending'
+            <EmptyState
+              icon={tab === 'pending' ? 'check' : 'fileText'}
+              title={
+                tab === 'pending'
                   ? 'All clear!'
                   : tab === 'approved'
                     ? 'No approved items'
-                    : 'No rejected items'}
-              </Text>
-              <Text style={styles.emptySub}>
-                {tab === 'pending'
+                    : 'No rejected items'
+              }
+              subtitle={
+                tab === 'pending'
                   ? 'No pending approvals.'
-                  : 'Decisions you make will appear here.'}
-              </Text>
-            </View>
+                  : 'Decisions you make will appear here.'
+              }
+            />
           </View>
         ) : (
           <View style={styles.sectionPad}>
@@ -214,23 +196,10 @@ function DecisionCard({
           ) : null}
           {item.when ? <Text style={styles.when}>{timeAgo(item.when)}</Text> : null}
         </View>
-        <View
-          style={[
-            styles.resolutionPill,
-            {
-              backgroundColor: resolution === 'approved' ? '#D1FAE5' : '#FEE2E2',
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.resolutionPillText,
-              { color: resolution === 'approved' ? '#16A34A' : '#EF4444' },
-            ]}
-          >
-            {resolution}
-          </Text>
-        </View>
+        <StatusBadge
+          label={resolution}
+          variant={resolution === 'approved' ? 'success' : 'danger'}
+        />
       </View>
     </View>
   );
@@ -268,6 +237,7 @@ function ApprovalCard({
   onReject: () => void;
 }) {
   const meta = KIND_META[item.kind];
+  const { theme } = useUnistyles();
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
@@ -298,7 +268,7 @@ function ApprovalCard({
             disabled && styles.btnDisabled,
           ]}
         >
-          <Icon name="x" size={16} color="#EF4444" />
+          <Icon name="x" size={16} color={theme.colors.danger} />
           <Text style={styles.rejectText}>Reject</Text>
         </Pressable>
         <Pressable
@@ -310,7 +280,7 @@ function ApprovalCard({
             disabled && styles.btnDisabled,
           ]}
         >
-          <Icon name="check" size={16} color="#FFFFFF" stroke={2.5} />
+          <Icon name="check" size={16} color={theme.colors.onPrimary} stroke={2.5} />
           <Text style={styles.approveText}>Approve</Text>
         </Pressable>
       </View>
@@ -332,63 +302,46 @@ function RejectModal({
   const [reason, setReason] = useState('');
   const { theme } = useUnistyles();
 
-  if (!item) return null;
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
-      <View style={modalStyles.root}>
-        <Pressable style={modalStyles.backdrop} onPress={onClose} />
-        <View style={modalStyles.sheet}>
-          <View style={modalStyles.grabber} />
-          <View style={modalStyles.header}>
-            <Text style={modalStyles.title}>Reject request</Text>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Icon name="x" size={20} />
-            </Pressable>
-          </View>
-          <Text style={modalStyles.sub}>
-            Tell {item.who} why. They'll see this in their notifications.
-          </Text>
-          <TextInput
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Reason (required)"
-            placeholderTextColor={theme.colors.textSoft}
-            multiline
-            style={modalStyles.input}
-          />
-          <View style={modalStyles.actions}>
-            <Pressable
-              onPress={onClose}
-              disabled={submitting}
-              style={({ pressed }) => [modalStyles.ghostBtn, pressed && styles.btnPressed]}
-            >
-              <Text style={modalStyles.ghostBtnText}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => onConfirm(reason.trim())}
-              disabled={submitting || !reason.trim()}
-              style={({ pressed }) => [
-                modalStyles.dangerBtn,
-                pressed && styles.btnPressed,
-                (submitting || !reason.trim()) && styles.btnDisabled,
-              ]}
-            >
-              <Text style={modalStyles.dangerBtnText}>
-                {submitting ? 'Rejecting…' : 'Reject'}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <View style={styles.sectionLabelWrap}>
-      <Text style={styles.sectionLabel}>{children}</Text>
-    </View>
+    <ModalSheet
+      open={!!item}
+      onClose={onClose}
+      title="Reject request"
+      subtitle={item ? `Tell ${item.who} why. They'll see this in their notifications.` : undefined}
+      footer={
+        <>
+          <Pressable
+            onPress={onClose}
+            disabled={submitting}
+            style={({ pressed }) => [modalStyles.ghostBtn, pressed && styles.btnPressed]}
+          >
+            <Text style={modalStyles.ghostBtnText}>Cancel</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onConfirm(reason.trim())}
+            disabled={submitting || !reason.trim()}
+            style={({ pressed }) => [
+              modalStyles.dangerBtn,
+              pressed && styles.btnPressed,
+              (submitting || !reason.trim()) && styles.btnDisabled,
+            ]}
+          >
+            <Text style={modalStyles.dangerBtnText}>
+              {submitting ? 'Rejecting…' : 'Reject'}
+            </Text>
+          </Pressable>
+        </>
+      }
+    >
+      <TextInput
+        value={reason}
+        onChangeText={setReason}
+        placeholder="Reason (required)"
+        placeholderTextColor={theme.colors.textSoft}
+        multiline
+        style={modalStyles.input}
+      />
+    </ModalSheet>
   );
 }
 
@@ -411,45 +364,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   spinner: { marginTop: theme.spacing.xl },
 
-  sectionLabelWrap: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.lg,
-    paddingBottom: theme.spacing.sm,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: theme.colors.textMuted,
-  },
   sectionPad: { paddingHorizontal: theme.spacing.lg, gap: 10 },
-
-  emptyCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    padding: 32,
-    alignItems: 'center',
-    ...theme.shadow.s2,
-  },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyTitle: {
-    fontWeight: '700',
-    fontSize: 16,
-    marginTop: 12,
-    color: theme.colors.text,
-  },
-  emptySub: {
-    fontSize: 13,
-    color: theme.colors.textMuted,
-    marginTop: 4,
-  },
 
   card: {
     backgroundColor: theme.colors.surface,
@@ -508,7 +423,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 10,
     backgroundColor: theme.colors.danger50,
   },
-  rejectText: { color: '#EF4444', fontWeight: '600', fontSize: 13 },
+  rejectText: { color: theme.colors.danger, fontWeight: '600', fontSize: 13 },
   approveBtn: {
     flex: 2,
     flexDirection: 'row',
@@ -520,20 +435,9 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.success,
     ...theme.shadow.s1,
   },
-  approveText: { color: '#FFFFFF', fontWeight: '600', fontSize: 13 },
-  btnPressed: { opacity: 0.85 },
-  btnDisabled: { opacity: 0.5 },
-  resolutionPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: theme.radii.pill,
-    alignSelf: 'flex-start',
-  },
-  resolutionPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
+  approveText: { color: theme.colors.onPrimary, fontWeight: '600', fontSize: 13 },
+  btnPressed: { opacity: theme.opacity.pressed },
+  btnDisabled: { opacity: theme.opacity.disabled },
 }));
 
 const statStyles = StyleSheet.create((theme) => ({
@@ -544,72 +448,33 @@ const statStyles = StyleSheet.create((theme) => ({
     borderRadius: 14,
     variants: {
       tint: {
-        warn: { backgroundColor: '#F59E0B' },
-        success: { backgroundColor: '#16A34A' },
-        danger: { backgroundColor: '#EF4444' },
+        warn: { backgroundColor: theme.colors.warn },
+        success: { backgroundColor: theme.colors.success },
+        danger: { backgroundColor: theme.colors.danger },
       },
       active: {
         true: { ...theme.shadow.s2, transform: [{ translateY: -2 }] },
-        false: { opacity: 0.85 },
+        false: { opacity: theme.opacity.pressed },
       },
     },
   },
   label: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#FFFFFFE6',
+    color: 'rgba(255,255,255,0.9)',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   value: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: theme.colors.onPrimary,
     marginTop: 2,
   },
 }));
 
 const modalStyles = StyleSheet.create((theme) => ({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: {
-    ...RNStyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15,23,42,0.55)',
-  },
-  sheet: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingBottom: 24,
-    ...theme.shadow.s3,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 4,
-    backgroundColor: theme.colors.borderStrong,
-    marginTop: 10,
-    marginBottom: 14,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  sub: {
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    fontSize: 13,
-    color: theme.colors.textMuted,
-  },
   input: {
-    margin: 20,
     minHeight: 96,
     padding: 12,
     borderWidth: 1,
@@ -619,11 +484,6 @@ const modalStyles = StyleSheet.create((theme) => ({
     fontSize: 15,
     color: theme.colors.text,
     textAlignVertical: 'top',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 20,
   },
   ghostBtn: {
     flex: 1,
@@ -640,5 +500,5 @@ const modalStyles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     paddingVertical: 14,
   },
-  dangerBtnText: { fontWeight: '700', color: '#FFFFFF' },
+  dangerBtnText: { fontWeight: '700', color: theme.colors.onPrimary },
 }));

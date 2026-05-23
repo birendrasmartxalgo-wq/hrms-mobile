@@ -7,13 +7,13 @@ import {
   Linking,
   Pressable,
   ScrollView,
-  StyleSheet as RNStyleSheet,
   Text,
   View,
 } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { StyleSheet } from 'react-native-unistyles';
 import { Icon, type IconName } from '../src/components/core/Icon';
+import { ListCard, SectionHeader } from '../src/components/ui';
 
 type Tint = 'primary' | 'success' | 'info' | 'warn';
 
@@ -69,7 +69,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'When is salary credited each month?',
-    a: 'Salaries are processed on the 28th and credited by the 30th. You’ll receive a notification.',
+    a: "Salaries are processed on the 28th and credited by the 30th. You’ll receive a notification.",
   },
   {
     q: 'How do I update my bank details?',
@@ -102,14 +102,13 @@ export default function HelpScreen() {
           ))}
         </View>
 
-        <SectionLabel>Frequently asked</SectionLabel>
+        <SectionHeader>Frequently asked</SectionHeader>
         <View style={styles.sectionPad}>
-          <View style={styles.card}>
+          <ListCard>
             {FAQS.map((f, i) => {
               const isOpen = open === i;
-              const isLast = i === FAQS.length - 1;
               return (
-                <View key={f.q} style={!isLast && styles.divider}>
+                <View key={f.q}>
                   <Pressable
                     onPress={() => setOpen(isOpen ? -1 : i)}
                     style={({ pressed }) => [styles.faqHead, pressed && styles.faqHeadPressed]}
@@ -121,14 +120,13 @@ export default function HelpScreen() {
                 </View>
               );
             })}
-          </View>
+          </ListCard>
         </View>
 
-        <SectionLabel>Resources</SectionLabel>
+        <SectionHeader>Resources</SectionHeader>
         <View style={styles.sectionPad}>
-          <View style={styles.card}>
-            {RESOURCES.map((r, i) => {
-              const isLast = i === RESOURCES.length - 1;
+          <ListCard>
+            {RESOURCES.map((r) => {
               const onPress = r.href
                 ? () => Linking.openURL(r.href!).catch(() => undefined)
                 : undefined;
@@ -138,7 +136,6 @@ export default function HelpScreen() {
                   onPress={onPress}
                   style={({ pressed }) => [
                     styles.resourceRow,
-                    !isLast && styles.divider,
                     pressed && styles.resourceRowPressed,
                   ]}
                 >
@@ -150,7 +147,7 @@ export default function HelpScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </ListCard>
         </View>
       </ScrollView>
     </>
@@ -185,14 +182,6 @@ function QuickTile({
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <View style={styles.sectionLabelWrap}>
-      <Text style={styles.sectionLabel}>{children}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.bg },
   scroll: { paddingBottom: theme.spacing.xl },
@@ -205,29 +194,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.sm,
   },
 
-  sectionLabelWrap: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.sm,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: theme.colors.textMuted,
-  },
   sectionPad: { paddingHorizontal: theme.spacing.lg },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    overflow: 'hidden',
-    ...theme.shadow.s2,
-  },
-  divider: {
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
-  },
 
   faqHead: {
     flexDirection: 'row',
@@ -235,7 +202,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 10,
     padding: 14,
   },
-  faqHeadPressed: { opacity: 0.7 },
+  faqHeadPressed: { opacity: theme.opacity.dimmed },
   faqQ: {
     flex: 1,
     fontSize: theme.typography.size.lg,
@@ -256,7 +223,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.md,
     padding: 14,
   },
-  resourceRowPressed: { opacity: 0.7 },
+  resourceRowPressed: { opacity: theme.opacity.dimmed },
   resourceIcon: {
     width: 32,
     height: 32,
@@ -281,7 +248,7 @@ const tileStyles = StyleSheet.create((theme) => ({
     borderRadius: theme.radii.lg,
     ...theme.shadow.s1,
   },
-  tilePressed: { opacity: 0.7 },
+  tilePressed: { opacity: theme.opacity.dimmed },
   iconWrap: {
     width: 36,
     height: 36,
@@ -290,10 +257,10 @@ const tileStyles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     variants: {
       tint: {
-        primary: { backgroundColor: '#E8EAFE' },
-        success: { backgroundColor: '#D1FAE5' },
-        info: { backgroundColor: '#E0F2FE' },
-        warn: { backgroundColor: '#FEF3C7' },
+        primary: { backgroundColor: theme.colors.primary100 },
+        success: { backgroundColor: theme.colors.success100 },
+        info: { backgroundColor: theme.colors.info100 },
+        warn: { backgroundColor: theme.colors.warn100 },
       },
     },
   },

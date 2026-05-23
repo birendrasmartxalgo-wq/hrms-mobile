@@ -450,7 +450,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: 14,
     ...theme.shadow.primary,
   },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  primaryBtnText: { color: theme.colors.onPrimary, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
 }));

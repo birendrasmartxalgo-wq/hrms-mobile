@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Stack, router } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { GlassContainer } from '../src/components/core/GlassContainer';
+import { EmptyState } from '../src/components/ui';
 import {
   dismissNotification,
   fetchNotifications,
@@ -99,7 +100,7 @@ export default function NotificationsScreen() {
         {loading ? (
           <ActivityIndicator color={theme.colors.primary} style={styles.spinner} />
         ) : items.length === 0 ? (
-          <Text style={styles.empty}>You're all caught up.</Text>
+          <EmptyState icon="bell" title="You're all caught up." />
         ) : (
           items.map((n) => (
             <Pressable
@@ -126,7 +127,7 @@ const styles = StyleSheet.create((theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.bg },
   scroll: { padding: theme.spacing.lg, gap: theme.spacing.md },
   spinner: { marginTop: theme.spacing.xl },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: theme.opacity.pressed },
   card: { padding: theme.spacing.lg },
   cardUnread: {
     borderLeftWidth: 3,
@@ -156,11 +157,6 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.size.sm,
     color: theme.colors.textSoft,
     marginTop: theme.spacing.sm,
-  },
-  empty: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: theme.spacing.xl,
   },
   headerBtn: {
     marginHorizontal: theme.spacing.sm,

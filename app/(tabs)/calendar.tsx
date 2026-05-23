@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { AppBar } from '../../src/components/core/AppBar';
 import { Icon } from '../../src/components/core/Icon';
 import { mark, measure } from '../../src/perf/markers';
@@ -64,6 +64,7 @@ function dayOfWeek(year: number, month: number, day: number): number {
 }
 
 export default function CalendarScreen() {
+  const { theme } = useUnistyles();
   const today = new Date();
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selected, setSelected] = useState<number>(today.getDate());
@@ -194,12 +195,14 @@ export default function CalendarScreen() {
         </View>
 
         <View style={styles.legendRow}>
-          {[
-            ['#16A34A', 'Present'],
-            ['#4F46E5', 'Leave'],
-            ['#F59E0B', 'Half'],
-            ['#EF4444', 'Absent'],
-          ].map(([c, l]) => (
+          {(
+          [
+            [theme.colors.success, 'Present'],
+            [theme.colors.primary600, 'Leave'],
+            [theme.colors.warn, 'Half'],
+            [theme.colors.danger, 'Absent'],
+          ] as const
+        ).map(([c, l]) => (
             <View key={l} style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: c }]} />
               <Text style={styles.legendText}>{l}</Text>
@@ -580,12 +583,12 @@ const styles = StyleSheet.create((theme) => ({
   holidayBadgeM: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#BE185D',
+    color: theme.colors.pink700,
   },
   holidayBadgeD: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#BE185D',
+    color: theme.colors.pink700,
   },
   holidayMeta: {
     flex: 1,
@@ -633,11 +636,11 @@ const chipStyles = StyleSheet.create((theme) => ({
     borderRadius: 4,
     variants: {
       accent: {
-        present: { backgroundColor: '#16A34A' },
-        absent: { backgroundColor: '#DC2626' },
-        leave: { backgroundColor: '#0369A1' },
-        half: { backgroundColor: '#B45309' },
-        late: { backgroundColor: '#7C3AED' },
+        present: { backgroundColor: theme.colors.success },
+        absent: { backgroundColor: theme.colors.danger600 },
+        leave: { backgroundColor: theme.colors.infoText },
+        half: { backgroundColor: theme.colors.warnText },
+        late: { backgroundColor: theme.colors.violet },
       },
     },
   },
@@ -651,11 +654,11 @@ const chipStyles = StyleSheet.create((theme) => ({
     fontSize: 14,
     variants: {
       accent: {
-        present: { color: '#16A34A' },
-        absent: { color: '#DC2626' },
-        leave: { color: '#0369A1' },
-        half: { color: '#B45309' },
-        late: { color: '#7C3AED' },
+        present: { color: theme.colors.success },
+        absent: { color: theme.colors.danger600 },
+        leave: { color: theme.colors.infoText },
+        half: { color: theme.colors.warnText },
+        late: { color: theme.colors.violet },
       },
     },
   },
@@ -675,10 +678,10 @@ const dayStyles = StyleSheet.create((theme) => ({
     variants: {
       status: {
         none: { backgroundColor: 'transparent' },
-        present: { backgroundColor: '#DCFCE7' },
-        leave: { backgroundColor: '#E0E7FF' },
-        half: { backgroundColor: '#FEF3C7' },
-        absent: { backgroundColor: '#FEE2E2' },
+        present: { backgroundColor: theme.colors.success100 },
+        leave: { backgroundColor: theme.colors.indigo100 },
+        half: { backgroundColor: theme.colors.warn100 },
+        absent: { backgroundColor: theme.colors.danger100 },
       },
       selected: {
         true: { backgroundColor: theme.colors.primary },
@@ -703,10 +706,10 @@ const dayStyles = StyleSheet.create((theme) => ({
     variants: {
       status: {
         none: {},
-        present: { color: '#16A34A' },
-        leave: { color: '#4F46E5' },
-        half: { color: '#B45309' },
-        absent: { color: '#DC2626' },
+        present: { color: theme.colors.success },
+        leave: { color: theme.colors.primary600 },
+        half: { color: theme.colors.warnText },
+        absent: { color: theme.colors.danger600 },
       },
       selected: {
         true: { color: theme.colors.onPrimary, fontWeight: '700' },

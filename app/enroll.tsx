@@ -888,7 +888,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: theme.colors.success100,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -954,7 +954,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 12,
     paddingVertical: 14,
   },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  primaryBtnText: { color: theme.colors.onPrimary, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.5 },
   pressed: { opacity: 0.85 },
 }));

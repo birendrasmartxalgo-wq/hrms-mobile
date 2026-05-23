@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { NativeButton } from '../../src/components/core/NativeButton';
 import { GlassContainer } from '../../src/components/core/GlassContainer';
 import { Icon, type IconName } from '../../src/components/core/Icon';
+import { SectionHeader } from '../../src/components/ui';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { unreadCount } from '../../src/services/notificationsApi';
 
@@ -88,7 +89,7 @@ export default function DashboardScreen() {
 
         {isAdminOrHr ? (
           <>
-            <Text style={styles.sectionLabel}>HR</Text>
+            <SectionHeader paddingHorizontal={false}>HR</SectionHeader>
             <View style={styles.tilesGrid}>
               {HR_TILES.map((t) => (
                 <Pressable
@@ -104,7 +105,7 @@ export default function DashboardScreen() {
           </>
         ) : null}
 
-        <Text style={styles.sectionLabel}>Workspace</Text>
+        <SectionHeader paddingHorizontal={false}>Workspace</SectionHeader>
         <View style={styles.tilesGrid}>
           {EMPLOYEE_TILES.map((t) => (
             <Pressable
@@ -148,15 +149,6 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.textMuted,
     marginTop: theme.spacing.xs,
   },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: theme.colors.textMuted,
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.xs,
-  },
   tilesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -174,7 +166,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.xs,
   },
   tilePressed: {
-    opacity: 0.7,
+    opacity: theme.opacity.pressed,
   },
   tileLabel: {
     fontSize: theme.typography.size.md,
@@ -202,7 +194,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 4,
   },
   badgeText: {
-    color: '#fff',
+    color: theme.colors.onPrimary,
     fontSize: 10,
     fontWeight: '700',
   },

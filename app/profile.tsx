@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  StyleSheet as RNStyleSheet,
   ScrollView,
   Pressable,
   Alert,
@@ -15,22 +14,10 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { NativeButton } from '../src/components/core/NativeButton';
 import { GlassContainer } from '../src/components/core/GlassContainer';
 import { Icon } from '../src/components/core/Icon';
+import { DataRow, ListCard } from '../src/components/ui';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { uploadAvatar } from '../src/services/profileApi';
 import { api } from '../src/api/client';
-
-interface RowProps {
-  label: string;
-  value?: string | number | null;
-}
-function Row({ label, value }: RowProps) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value ?? '—'}</Text>
-    </View>
-  );
-}
 
 export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
@@ -98,25 +85,25 @@ export default function ProfileScreen() {
 
       <GlassContainer style={styles.card}>
         <Text style={styles.sectionTitle}>Employment</Text>
-        <Row label="Employee ID" value={emp.empId} />
-        <Row label="Designation" value={emp.designation} />
-        <Row label="Department" value={dept} />
-        <Row label="Date of Joining" value={emp.dateOfJoining?.slice?.(0, 10)} />
-        <Row label="Status" value={emp.status} />
+        <DataRow label="Employee ID" value={emp.empId} divider />
+        <DataRow label="Designation" value={emp.designation} divider />
+        <DataRow label="Department" value={dept} divider />
+        <DataRow label="Date of Joining" value={emp.dateOfJoining?.slice?.(0, 10)} divider />
+        <DataRow label="Status" value={emp.status} />
       </GlassContainer>
 
       <GlassContainer style={styles.card}>
         <Text style={styles.sectionTitle}>Contact</Text>
-        <Row label="Phone" value={emp.phone} />
-        <Row label="Personal Email" value={emp.personalEmail} />
-        <Row label="Address" value={emp.address} />
+        <DataRow label="Phone" value={emp.phone} divider />
+        <DataRow label="Personal Email" value={emp.personalEmail} divider />
+        <DataRow label="Address" value={emp.address} />
       </GlassContainer>
 
-      <View style={styles.linkList}>
+      <ListCard>
         <ProfileLink label="Edit Profile" onPress={() => router.push('/profile-edit')} />
         <ProfileLink label="Salary Slips" onPress={() => router.push('/payroll')} />
         <ProfileLink label="Change Password" onPress={() => router.push('/change-password')} />
-      </View>
+      </ListCard>
 
       <View style={styles.logoutWrapper}>
         <NativeButton title="Logout" onPress={handleLogout} />
@@ -180,40 +167,12 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.primary,
     marginBottom: theme.spacing.sm,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: theme.spacing.xs,
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
-  },
-  rowLabel: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.textMuted,
-  },
-  rowValue: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.text,
-    fontWeight: '500',
-    flexShrink: 1,
-    textAlign: 'right',
-    marginLeft: theme.spacing.md,
-  },
-  linkList: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    overflow: 'hidden',
-  },
   linkRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.lg,
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
   },
   linkRowPressed: {
     backgroundColor: theme.colors.bgAlt,

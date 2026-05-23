@@ -75,7 +75,7 @@ export default function LoginScreen() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <LinearGradient
-        colors={['#F1F2FF', '#F4F5F8']}
+        colors={[theme.colors.primary50, theme.colors.bg]}
         locations={[0, 0.4]}
         style={styles.gradient}
       >
@@ -91,7 +91,7 @@ export default function LoginScreen() {
             >
               <View style={styles.heroWrap}>
                 <LinearGradient
-                  colors={['#5B5BF5', '#7C3AED']}
+                  colors={[...theme.gradients.brand]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={styles.logo}
@@ -228,7 +228,7 @@ const styles = StyleSheet.create((theme) => ({
     ...theme.shadow.primary,
   },
   logoText: {
-    color: '#FFFFFF',
+    color: theme.colors.onPrimary,
     fontSize: 30,
     fontWeight: '800',
     letterSpacing: -1,
@@ -304,8 +304,8 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     ...theme.shadow.primary,
   },
-  primaryBtnPressed: { opacity: 0.9 },
-  primaryBtnDisabled: { opacity: 0.6 },
+  primaryBtnPressed: { opacity: theme.opacity.pressed },
+  primaryBtnDisabled: { opacity: theme.opacity.disabled },
   primaryBtnText: {
     color: theme.colors.onPrimary,
     fontWeight: '700',
@@ -341,7 +341,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
     borderRadius: 12,
   },
-  ssoBtnPressed: { opacity: 0.8 },
+  ssoBtnPressed: { opacity: theme.opacity.pressed },
   ssoBtnText: {
     fontSize: 15,
     fontWeight: '600',

@@ -6,33 +6,25 @@ import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
-  Pressable,
   ScrollView,
-  StyleSheet as RNStyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Avatar } from '../src/components/core/Avatar';
 import { Icon } from '../src/components/core/Icon';
+import {
+  ActionButton,
+  AvatarWithStatus,
+  Banner,
+  EmptyState,
+  ListCard,
+  SearchBar,
+} from '../src/components/ui';
+import { statusColor } from '../src/theme/helpers';
 import { useTeamQuery, type TeamMember } from '../src/services/teamApi';
 
 type AnyTheme = ReturnType<typeof useUnistyles>['theme'];
-
-function statusColor(s: TeamMember['attendanceStatus'], theme: AnyTheme): string {
-  switch (s) {
-    case 'present':
-      return theme.colors.success;
-    case 'leave':
-      return theme.colors.primary;
-    case 'absent':
-      return theme.colors.danger;
-    default:
-      return theme.colors.textSoft;
-  }
-}
 
 export default function TeamScreen() {
   const [q, setQ] = useState('');
@@ -61,39 +53,32 @@ export default function TeamScreen() {
           </Text>
         ) : null}
 
-        <View style={styles.searchWrap}>
-          <Icon name="search" size={18} style={styles.searchIcon} />
-          <TextInput
-            placeholder="Search teammates…"
-            placeholderTextColor={theme.colors.textSoft}
-            value={q}
-            onChangeText={setQ}
-            style={styles.search}
-          />
-        </View>
+        <SearchBar
+          placeholder="Search teammates…"
+          value={q}
+          onChangeText={setQ}
+          style={styles.searchPad}
+        />
 
         {isLoading ? (
           <ActivityIndicator style={styles.spinner} />
         ) : error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{(error as Error).message}</Text>
-          </View>
+          <Banner variant="danger" style={styles.bannerMargin}>
+            {(error as Error).message}
+          </Banner>
         ) : filtered.length === 0 ? (
-          <Text style={styles.empty}>
-            {q ? `No matches for "${q}".` : 'No teammates yet.'}
-          </Text>
+          <EmptyState title={q ? `No matches for "${q}".` : 'No teammates yet.'} />
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
-            <View style={styles.card}>
-              {filtered.map((m, i) => (
+            <ListCard>
+              {filtered.map((m) => (
                 <TeammateRow
                   key={m._id}
                   m={m}
-                  isLast={i === filtered.length - 1}
                   theme={theme}
                 />
               ))}
-            </View>
+            </ListCard>
           </ScrollView>
         )}
       </View>
@@ -103,30 +88,19 @@ export default function TeamScreen() {
 
 function TeammateRow({
   m,
-  isLast,
   theme,
 }: {
   m: TeamMember;
-  isLast: boolean;
   theme: AnyTheme;
 }) {
-  const dot = statusColor(m.attendanceStatus, theme);
   const openChat = () => router.push('/(tabs)/chat');
   const callPhone = () => {
     if (!m.phone) return;
     Linking.openURL(`tel:${m.phone}`).catch(() => undefined);
   };
   return (
-    <View style={[styles.row, !isLast && styles.rowDivider]}>
-      <View style={styles.avatarWrap}>
-        <Avatar name={m.name} size={44} />
-        <View
-          style={[
-            styles.statusDot,
-            { backgroundColor: dot, borderColor: theme.colors.surface },
-          ]}
-        />
-      </View>
+    <View style={styles.row}>
+      <AvatarWithStatus name={m.name} size={44} status={m.attendanceStatus} />
       <View style={styles.meta}>
         <Text style={styles.name} numberOfLines={1}>
           {m.name}
@@ -138,27 +112,9 @@ function TeammateRow({
         ) : null}
       </View>
       <View style={styles.actions}>
-        <Pressable
-          onPress={openChat}
-          style={({ pressed }) => [
-            styles.iconBtn,
-            { backgroundColor: theme.colors.primary50 },
-            pressed && styles.iconBtnPressed,
-          ]}
-        >
-          <Icon name="chat" size={16} color={theme.colors.primary} />
-        </Pressable>
+        <ActionButton icon="chat" tint="primary" onPress={openChat} />
         {m.phone ? (
-          <Pressable
-            onPress={callPhone}
-            style={({ pressed }) => [
-              styles.iconBtn,
-              { backgroundColor: theme.colors.success50 },
-              pressed && styles.iconBtnPressed,
-            ]}
-          >
-            <Icon name="phone" size={16} color={theme.colors.success} />
-          </Pressable>
+          <ActionButton icon="phone" tint="success" onPress={callPhone} />
         ) : null}
       </View>
     </View>
@@ -173,57 +129,18 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.size.md,
     color: theme.colors.textMuted,
   },
-  searchWrap: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
-    position: 'relative',
-  },
-  searchIcon: {
-    position: 'absolute',
-    left: theme.spacing.lg + 14,
-    top: theme.spacing.md + 12,
-    zIndex: 1,
-  },
-  search: {
-    height: 44,
-    paddingHorizontal: theme.spacing.lg,
-    paddingLeft: 40,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    fontSize: theme.typography.size.lg,
-    color: theme.colors.text,
+  searchPad: {
+    marginHorizontal: theme.spacing.lg,
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
   spinner: { marginTop: theme.spacing.xl },
-  empty: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.lg,
-  },
-  errorBox: {
+  bannerMargin: {
     margin: theme.spacing.lg,
-    padding: theme.spacing.lg,
-    backgroundColor: theme.colors.danger50,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderColor: theme.colors.danger100,
-  },
-  errorText: {
-    fontSize: theme.typography.size.md,
-    color: theme.colors.danger,
   },
   list: {
     padding: theme.spacing.lg,
     paddingTop: 0,
-  },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    overflow: 'hidden',
-    ...theme.shadow.s2,
   },
   row: {
     flexDirection: 'row',
@@ -231,20 +148,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: 12,
-  },
-  rowDivider: {
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
-  },
-  avatarWrap: { position: 'relative' },
-  statusDot: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
   },
   meta: { flex: 1, minWidth: 0 },
   name: {
@@ -260,12 +163,4 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     gap: 6,
   },
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBtnPressed: { opacity: 0.7 },
 }));

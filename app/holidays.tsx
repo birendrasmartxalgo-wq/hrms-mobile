@@ -6,13 +6,13 @@ import { useMemo } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
-  StyleSheet as RNStyleSheet,
   Text,
   View,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { StyleSheet } from 'react-native-unistyles';
 import { daysUntil, useHolidaysQuery, type Holiday } from '../src/services/holidaysApi';
+import { SectionHeader, ListCard } from '../src/components/ui';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -46,32 +46,34 @@ export default function HolidaysScreen() {
 
             {upcoming.length > 0 ? (
               <>
-                <SectionLabel>Upcoming {new Date().getFullYear()}</SectionLabel>
-                <ListCard>
-                  {upcoming.map((h, i) => (
-                    <HolidayRow
-                      key={`${h.day}-${h.month}`}
-                      h={h}
-                      isLast={i === upcoming.length - 1}
-                    />
-                  ))}
-                </ListCard>
+                <SectionHeader>Upcoming {new Date().getFullYear()}</SectionHeader>
+                <View style={styles.sectionPad}>
+                  <ListCard>
+                    {upcoming.map((h) => (
+                      <HolidayRow
+                        key={`${h.day}-${h.month}`}
+                        h={h}
+                      />
+                    ))}
+                  </ListCard>
+                </View>
               </>
             ) : null}
 
             {past.length > 0 ? (
               <>
-                <SectionLabel>Past holidays</SectionLabel>
-                <ListCard dimmed>
-                  {past.map((h, i) => (
-                    <HolidayRow
-                      key={`${h.day}-${h.month}`}
-                      h={h}
-                      isLast={i === past.length - 1}
-                      past
-                    />
-                  ))}
-                </ListCard>
+                <SectionHeader>Past holidays</SectionHeader>
+                <View style={styles.sectionPad}>
+                  <ListCard dimmed>
+                    {past.map((h) => (
+                      <HolidayRow
+                        key={`${h.day}-${h.month}`}
+                        h={h}
+                        past
+                      />
+                    ))}
+                  </ListCard>
+                </View>
               </>
             ) : null}
           </>
@@ -106,15 +108,13 @@ function HeroCard({ h }: { h: Holiday & { _days: number } }) {
 
 function HolidayRow({
   h,
-  isLast,
   past,
 }: {
   h: Holiday & { _days: number };
-  isLast: boolean;
   past?: boolean;
 }) {
   return (
-    <View style={[styles.row, !isLast && styles.rowDivider]}>
+    <View style={styles.row}>
       <View style={[styles.dateBadge, past && styles.dateBadgePast]}>
         <Text style={[styles.dateBadgeMonth, past && styles.dateBadgeTextPast]}>
           {MONTH_SHORT[h.month].toUpperCase()}
@@ -136,28 +136,6 @@ function HolidayRow({
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <View style={styles.sectionLabelWrap}>
-      <Text style={styles.sectionLabel}>{children}</Text>
-    </View>
-  );
-}
-
-function ListCard({
-  children,
-  dimmed,
-}: {
-  children: React.ReactNode;
-  dimmed?: boolean;
-}) {
-  return (
-    <View style={styles.sectionPad}>
-      <View style={[styles.listCard, dimmed && styles.listCardDimmed]}>{children}</View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.bg },
   scroll: { paddingBottom: theme.spacing.xl },
@@ -172,12 +150,12 @@ const styles = StyleSheet.create((theme) => ({
 
   heroWrap: { paddingHorizontal: theme.spacing.lg },
   hero: {
-    backgroundColor: '#EC4899',
+    backgroundColor: theme.colors.pink,
     borderRadius: 20,
     padding: 18,
     overflow: 'hidden',
     ...theme.shadow.s3,
-    shadowColor: '#EC4899',
+    shadowColor: theme.colors.pink,
   },
   heroBlob: {
     position: 'absolute',
@@ -212,19 +190,19 @@ const styles = StyleSheet.create((theme) => ({
   heroBadgeMonth: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.colors.onPrimary,
   },
   heroBadgeDay: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#fff',
+    color: theme.colors.onPrimary,
     letterSpacing: -1,
   },
   heroMeta: { flex: 1 },
   heroName: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#fff',
+    color: theme.colors.onPrimary,
     letterSpacing: -0.3,
   },
   heroSub: {
@@ -232,27 +210,7 @@ const styles = StyleSheet.create((theme) => ({
     color: '#FFFFFFE6',
   },
 
-  sectionLabelWrap: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.sm,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: theme.colors.textMuted,
-  },
   sectionPad: { paddingHorizontal: theme.spacing.lg },
-
-  listCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.lg,
-    overflow: 'hidden',
-    ...theme.shadow.s2,
-  },
-  listCardDimmed: { opacity: 0.7 },
 
   row: {
     flexDirection: 'row',
@@ -260,10 +218,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: 14,
-  },
-  rowDivider: {
-    borderBottomWidth: RNStyleSheet.hairlineWidth,
-    borderBottomColor: theme.colors.border,
   },
   dateBadge: {
     width: 48,
@@ -279,12 +233,12 @@ const styles = StyleSheet.create((theme) => ({
   dateBadgeMonth: {
     fontSize: 9,
     fontWeight: '700',
-    color: '#BE185D',
+    color: theme.colors.pink700,
   },
   dateBadgeDay: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#BE185D',
+    color: theme.colors.pink700,
   },
   dateBadgeTextPast: {
     color: theme.colors.textMuted,

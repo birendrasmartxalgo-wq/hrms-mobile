@@ -3,10 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { GlassContainer } from '../src/components/core/GlassContainer';
+import { EmptyState, StatusBadge } from '../src/components/ui';
 import {
   fetchAnnouncements,
   type Announcement,
-  type AnnouncementPriority,
 } from '../src/services/announcementsApi';
 
 function timeAgo(iso: string): string {
@@ -27,12 +27,6 @@ export default function AnnouncementsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { theme } = useUnistyles();
-
-  const priorityColor: Record<AnnouncementPriority, string> = {
-    urgent: theme.colors.danger,
-    important: theme.colors.warn,
-    normal: theme.colors.primary,
-  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,20 +64,17 @@ export default function AnnouncementsScreen() {
       {loading ? (
         <ActivityIndicator color={theme.colors.primary} style={styles.spinner} />
       ) : items.length === 0 ? (
-        <Text style={styles.empty}>No announcements yet.</Text>
+        <EmptyState title="No announcements yet." />
       ) : (
         items.map((a) => {
-          const accent = priorityColor[a.priority || 'normal'];
           return (
             <GlassContainer key={a._id} style={styles.card}>
               <View style={styles.headerRow}>
-                <View
-                  style={[styles.prioBadge, { backgroundColor: accent + '20' }]}
-                >
-                  <Text style={[styles.prioBadgeText, { color: accent }]}>
-                    {(a.priority || 'normal').toUpperCase()}
-                  </Text>
-                </View>
+                <StatusBadge
+                  label={(a.priority || 'normal').toUpperCase()}
+                  variant={a.priority === 'urgent' ? 'danger' : a.priority === 'important' ? 'warn' : 'primary'}
+                  uppercase={false}
+                />
                 <Text style={styles.time}>{timeAgo(a.createdAt)}</Text>
               </View>
               <Text style={styles.title}>{a.title}</Text>
@@ -113,16 +104,6 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
   },
-  prioBadge: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: theme.radii.sm,
-  },
-  prioBadgeText: {
-    fontSize: theme.typography.size.sm,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
   time: {
     fontSize: theme.typography.size.sm,
     color: theme.colors.textSoft,
@@ -142,10 +123,5 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.size.sm,
     color: theme.colors.textSoft,
     marginTop: theme.spacing.sm,
-  },
-  empty: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: theme.spacing.xl,
   },
 }));
